@@ -9,6 +9,9 @@
     python scripts/claude_ops.py decide ...         file a design decision for the owner (see decisions/README.md)
     python scripts/claude_ops.py decisions          list decisions waiting (--answered: answered, not yet applied)
     python scripts/claude_ops.py applied --number N --where "PR 12"   mark an answered decision as applied
+    python scripts/claude_ops.py idea --project hyptnetik --words "the owner's idea, in his words"   file an idea
+    python scripts/claude_ops.py ideas [--project P] [--full]         list ideas no project has taken in yet
+    python scripts/claude_ops.py took --number N --where "roadmap item or PR"   close an idea once it is in the project's queue
 
 Standard library only. Python 3.8+. Works on Windows and Linux.
 """
@@ -403,7 +406,7 @@ def cmd_decisions(args):
             print("    Answer: %s" % answer)
         if args.full:
             for line in (issue.get("body") or "").splitlines():
-                print("    " + line)
+                print("    | " + line)
     return 0
 
 
@@ -437,6 +440,90 @@ def cmd_applied(args):
         print("Could not close issue #%s: %s" % (args.number, err))
         return 1
     print("Closed #%s as applied in %s." % (args.number, where))
+    return 0
+
+
+# ---------------------------------------------------------------- ideas (intake)
+
+def fetch_labelled(slug, label, project=None):
+    """Open issues carrying `label` (and the project's label). Returns (issues, error)."""
+    wanted = {label} | ({"project:" + project} if project else set())
+    found, page = [], 1
+    while True:
+        data, err = api("GET", "repos/%s/issues?state=open&per_page=100&page=%d" % (slug, page))
+        if data is None:
+            return None, err
+        found += [i for i in data if "pull_request" not in i and wanted <= set(label_names(i))]
+        if len(data) < 100:
+            break
+        page += 1
+    return found, None
+
+
+def cmd_idea(args):
+    slug = repo_slug()
+    words = one_line(args.words)
+    if not slug or not words:
+        print("--words must hold the owner's idea in his own words. Nothing was filed.")
+        return 1
+    title = one_line(args.title) or (words if len(words) <= 90 else words[:87] + "...")
+    body = ["Project: %s" % args.project,
+            "Filed by: Claude on %s, %s" % (platform.node() or "unknown machine", datetime.date.today().isoformat()),
+            "", "Owner's words:", "> %s" % words]
+    if one_line(args.note):
+        body += ["", "Note from the session that filed it (not the owner's words): %s" % one_line(args.note)]
+    created, err = api("POST", "repos/%s/issues" % slug,
+                       {"title": "[%s] Idea: %s" % (args.project, title), "body": "\n".join(body) + "\n",
+                        "labels": ["idea", "project:" + args.project]})
+    if created is None:
+        print("Could not file the idea: %s" % err)
+        return 1
+    print("Filed: #%s %s" % (created.get("number"), created.get("html_url", "")))
+    return 0
+
+
+def cmd_ideas(args):
+    slug = repo_slug()
+    if not slug:
+        print("Cannot tell which GitHub repo this clone belongs to (no origin remote).")
+        return 1
+    issues, err = fetch_labelled(slug, "idea", args.project)
+    if issues is None:
+        print("Could not read the ideas: %s" % err)
+        return 1
+    print("%d idea%s not yet taken into a project queue%s." % (len(issues), "" if len(issues) == 1 else "s",
+                                                             " for " + args.project if args.project else ""))
+    for issue in sorted(issues, key=lambda i: i.get("number", 0)):
+        print("#%s %s" % (issue.get("number"), one_line(issue.get("title"))))
+        if args.full:
+            for line in (issue.get("body") or "").splitlines():
+                print("    | " + line)
+    return 0
+
+
+def cmd_took(args):
+    slug = repo_slug()
+    where = one_line(args.where)
+    if not slug or not where:
+        print("--where must name the roadmap item or pull request the idea became. Nothing was changed.")
+        return 1
+    issue, err = api("GET", "repos/%s/issues/%d" % (slug, args.number))
+    if issue is None:
+        print("Could not read issue #%s: %s" % (args.number, err))
+        return 1
+    if "idea" not in label_names(issue):
+        print("Issue #%s is not an idea (no `idea` label). Nothing was changed." % args.number)
+        return 1
+    if issue.get("state") == "closed":
+        print("Issue #%s is already closed." % args.number)
+        return 0
+    _done, err = api("POST", "repos/%s/issues/%d/comments" % (slug, args.number), {"body": "Taken into the queue as %s." % where})
+    if err is None:
+        _done, err = api("PATCH", "repos/%s/issues/%d" % (slug, args.number), {"state": "closed"})
+    if err is not None:
+        print("Could not close issue #%s: %s" % (args.number, err))
+        return 1
+    print("Closed #%s: taken into the queue as %s." % (args.number, where))
     return 0
 
 
@@ -510,9 +597,21 @@ def main(argv=None):
     p_applied = sub.add_parser("applied", help="close an answered decision once it is applied")
     p_applied.add_argument("--number", required=True, type=int)
     p_applied.add_argument("--where", required=True)
+    p_idea = sub.add_parser("idea", help="file an idea from the owner for a project")
+    p_idea.add_argument("--project", required=True, choices=PROJECTS)
+    p_idea.add_argument("--words", required=True, help="the owner's own words")
+    p_idea.add_argument("--title", default="")
+    p_idea.add_argument("--note", default="")
+    p_ideas = sub.add_parser("ideas", help="list ideas not yet taken into a project queue")
+    p_ideas.add_argument("--project", choices=PROJECTS)
+    p_ideas.add_argument("--full", action="store_true")
+    p_took = sub.add_parser("took", help="close an idea once it is in the project's queue")
+    p_took.add_argument("--number", required=True, type=int)
+    p_took.add_argument("--where", required=True)
     args = parser.parse_args(argv)
     handler = {"install": cmd_install, "sync": cmd_sync, "approve": cmd_approve, "status": cmd_status,
-               "decide": cmd_decide, "decisions": cmd_decisions, "applied": cmd_applied}.get(args.command)
+               "decide": cmd_decide, "decisions": cmd_decisions, "applied": cmd_applied,
+               "idea": cmd_idea, "ideas": cmd_ideas, "took": cmd_took}.get(args.command)
     if not handler:
         parser.print_help()
         return 1
