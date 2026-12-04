@@ -68,6 +68,19 @@ requests, chose "Anything without conflicts".
 - Check the live state before any status claim; notes and handoffs go stale within the hour.
 - Find the problems in your own work before handing it over.
 
+## When the owner finds a gap (owner, 2026-12-03)
+
+His words: "when I ask these kind of questions, you need to fix and add to the claude-ops".
+
+- A question like "why was I not asked?", "what else am I missing?" or "what is X waiting on?"
+  means the workflow failed to tell him something. Answer it, and in the same turn fix the cause
+  here: a rule, a row in `projects/README.md`, a script or a worker prompt. Say what you changed.
+- Nothing may wait on the owner unseen. Whatever waits on him is in the decisions inbox, or is
+  listed by name when he asks. `projects/README.md` lists every project and where to look; a
+  session answering "decisions" or "status" checks every row there, and names the projects
+  nobody is watching.
+- An answer that only explains, and leaves the next session to make the same miss, is not done.
+
 ## Proposed, not yet approved by the owner
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.

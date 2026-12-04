@@ -28,7 +28,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 TEMPLATE = REPO / "settings" / "user-settings.template.json"
-IMPORTS = ["rules/standing-rules.md", "machines/compute-map.md"]
+IMPORTS = ["rules/standing-rules.md", "machines/compute-map.md", "projects/README.md"]
 MARK_BEGIN = "<!-- claude-ops: begin (managed by claude_ops.py install; do not edit between the markers) -->"
 MARK_END = "<!-- claude-ops: end -->"
 HOOK_TAG = "claude_ops.py"

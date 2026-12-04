@@ -10,6 +10,7 @@ taught twice and nothing is lost when a machine goes down.
 | `machines/` | The compute map: which machine is for what, what is exclusive, what never runs there | Owner merges |
 | `settings/` | The Claude Code user-settings template (auto mode, trusted lab, session-start sync) | Owner merges |
 | `decisions/` | How the decisions inbox works. The decisions themselves are this repo's issues labelled `decide` | Owner merges |
+| `projects/` | The registry of every project: repository, loop, queue, where owner-waiting work is written, whether it files to the inbox | Any session, in the same change that alters the fact |
 | `memory/` | Shared notes, one file per note, grouped by project | Any session |
 | `scripts/` | `claude_ops.py`: install, sync, record an approval, show status | Owner merges |
 
