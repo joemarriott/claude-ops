@@ -9,6 +9,7 @@ taught twice and nothing is lost when a machine goes down.
 | `approvals/` | The approve-once ledger: one file per thing the owner has approved | Any session, when the owner says it in that session |
 | `machines/` | The compute map: which machine is for what, what is exclusive, what never runs there | Owner merges |
 | `settings/` | The Claude Code user-settings template (auto mode, trusted lab, session-start sync) | Owner merges |
+| `decisions/` | How the decisions inbox works. The decisions themselves are this repo's issues labelled `decide` | Owner merges |
 | `memory/` | Shared notes, one file per note, grouped by project | Any session |
 | `scripts/` | `claude_ops.py`: install, sync, record an approval, show status | Owner merges |
 

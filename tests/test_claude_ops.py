@@ -155,5 +155,31 @@ class ApproveAndSyncTests(unittest.TestCase):
         self.assertIn("install-ffmpeg", out)
 
 
+class InboxHelperTests(unittest.TestCase):
+    def test_answer_is_the_latest_answer_line(self):
+        issue = {"comments_list": [{"body": "Answer: A"}, {"body": "thinking about it"},
+                                   {"body": "answer: B, go with the simpler one\nmore text"}]}
+        self.assertEqual(ops.answer_of(issue), "B, go with the simpler one")
+        self.assertIsNone(ops.answer_of({"comments_list": [{"body": "I would Answer: A"}]}))
+        self.assertIsNone(ops.answer_of({}))
+
+    def test_repo_slug_from_override(self):
+        os.environ["CLAUDE_OPS_REPO"] = "someone/else"
+        try:
+            self.assertEqual(ops.repo_slug(), "someone/else")
+        finally:
+            os.environ.pop("CLAUDE_OPS_REPO")
+
+    def test_decide_refuses_bad_input_before_calling_github(self):
+        os.environ["CLAUDE_OPS_REPO"] = "nobody/nothing"
+        try:
+            code, out = run("decide", "--project", "general", "--title", "Q?", "--context", "c",
+                            "--recommend", "A", "--option", "A: only one")
+            self.assertEqual(code, 1)
+            self.assertIn("two to four", out)
+        finally:
+            os.environ.pop("CLAUDE_OPS_REPO")
+
+
 if __name__ == "__main__":
     unittest.main()

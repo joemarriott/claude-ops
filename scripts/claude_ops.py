@@ -6,6 +6,9 @@
     python scripts/claude_ops.py sync [--quiet]     pull this repo (run at session start; never fails a session)
     python scripts/claude_ops.py approve --what ffmpeg --kind install --words "the owner's words"
     python scripts/claude_ops.py status             is this machine installed and up to date?
+    python scripts/claude_ops.py decide ...         file a design decision for the owner (see decisions/README.md)
+    python scripts/claude_ops.py decisions          list decisions waiting (--answered: answered, not yet applied)
+    python scripts/claude_ops.py applied --number N --where "PR 12"   mark an answered decision as applied
 
 Standard library only. Python 3.8+. Works on Windows and Linux.
 """
@@ -254,6 +257,189 @@ def cmd_approve(args):
     return 0
 
 
+# ---------------------------------------------------------------- decisions inbox
+
+PROJECTS = ("hyptnetik", "ai-gateway", "composer", "general")
+
+
+def repo_slug():
+    """owner/name of this repo, from its origin remote (or CLAUDE_OPS_REPO)."""
+    override = os.environ.get("CLAUDE_OPS_REPO")
+    if override:
+        return override
+    code, out = git("remote", "get-url", "origin")
+    found = re.search(r"[:/]([^/:]+/[^/]+?)(?:\.git)?/?$", out.strip()) if code == 0 else None
+    return found.group(1) if found else None
+
+
+def api(method, path, payload=None):
+    """Call the GitHub REST API through the GitHub CLI (works on the lab machines and in cloud
+    sessions alike). Returns (data, error); never raises. Only issue endpoints of this repo are used."""
+    args = ["gh", "api", "-X", method, path]
+    if payload is not None:
+        args += ["--input", "-"]
+    try:
+        done = subprocess.run(args, input=json.dumps(payload) if payload is not None else None,
+                              capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as err:
+        return None, str(err)
+    if done.returncode != 0:
+        return None, one_line(done.stderr or done.stdout)[:300] or "gh api failed"
+    try:
+        return json.loads(done.stdout or "null"), None
+    except ValueError:
+        return None, "GitHub returned something that is not JSON"
+
+
+def one_line(text):
+    return " ".join((text or "").split())
+
+
+def answer_of(issue):
+    """The latest comment whose first line starts 'Answer:', or None."""
+    for comment in reversed(issue.get("comments_list") or []):
+        first = (comment.get("body") or "").strip().splitlines()[:1]
+        if first and first[0].lower().startswith("answer:"):
+            return first[0][len("answer:"):].strip()
+    return None
+
+
+def label_names(issue):
+    return [l.get("name") for l in issue.get("labels") or [] if isinstance(l, dict)]
+
+
+def with_comments(slug, issue):
+    """Attach the issue's comments (one extra call, only when it has any)."""
+    issue["comments_list"] = []
+    if issue.get("comments"):
+        data, err = api("GET", "repos/%s/issues/%s/comments?per_page=100" % (slug, issue.get("number")))
+        if data is None:
+            return err
+        issue["comments_list"] = data
+    return None
+
+
+def fetch_decisions(slug, project=None):
+    """Open issues labelled `decide` (and the project's label), each with its comments."""
+    # GitHub's issue list can lag a few seconds behind a create or close, so a decision filed twice
+    # within seconds may not be caught as a duplicate, and a just-closed one may still be listed.
+    wanted = {"decide"} | ({"project:" + project} if project else set())
+    found, page = [], 1
+    while True:
+        data, err = api("GET", "repos/%s/issues?state=open&per_page=100&page=%d" % (slug, page))
+        if data is None:
+            return None, err
+        found += [i for i in data if "pull_request" not in i and wanted <= set(label_names(i))]
+        if len(data) < 100:
+            break
+        page += 1
+    for issue in found:
+        err = with_comments(slug, issue)
+        if err:
+            return None, err
+    return found, None
+
+
+def cmd_decide(args):
+    slug = repo_slug()
+    if not slug:
+        print("Cannot tell which GitHub repo this clone belongs to (no origin remote).")
+        return 1
+    title = one_line(args.title)
+    options = [one_line(o) for o in args.option if one_line(o)]
+    if not title or not one_line(args.context) or not one_line(args.recommend):
+        print("--title, --context and --recommend are all needed. Nothing was filed.")
+        return 1
+    if not 2 <= len(options) <= 4:
+        print("Give two to four --option entries (got %d). Nothing was filed." % len(options))
+        return 1
+    existing, err = fetch_decisions(slug, args.project)
+    if existing is None:
+        print("Could not read the inbox (%s). Nothing was filed." % err)
+        return 1
+    full_title = "[%s] %s" % (args.project, title)
+    for issue in existing:
+        if one_line(issue.get("title")).lower() == full_title.lower():
+            print("Already waiting as #%s: %s" % (issue.get("number"), full_title))
+            return 0
+    body = ["Project: %s" % args.project,
+            "Blocks: %s" % (one_line(args.blocks) or "nothing named"),
+            "Filed by: Claude on %s, %s" % (platform.node() or "unknown machine", datetime.date.today().isoformat()),
+            "", "Context: %s" % one_line(args.context), "", "Options:"]
+    body += ["- %s" % o for o in options]
+    body += ["", "Recommendation: %s" % one_line(args.recommend),
+             "Default if no answer: %s" % (one_line(args.default) or "none; this waits for the owner")]
+    created, err = api("POST", "repos/%s/issues" % slug,
+                       {"title": full_title, "body": "\n".join(body) + "\n",
+                        "labels": ["decide", "project:" + args.project]})
+    if created is None:
+        print("Could not file the decision: %s" % err)
+        return 1
+    print("Filed: #%s %s" % (created.get("number"), created.get("html_url", "")))
+    print("Now mark the item as waiting in the project queue and take the next item.")
+    return 0
+
+
+def cmd_decisions(args):
+    slug = repo_slug()
+    if not slug:
+        print("Cannot tell which GitHub repo this clone belongs to (no origin remote).")
+        return 1
+    issues, err = fetch_decisions(slug, args.project)
+    if issues is None:
+        print("Could not read the inbox: %s" % err)
+        return 1
+    rows = []
+    for issue in sorted(issues, key=lambda i: i.get("number", 0)):
+        answer = answer_of(issue)
+        if args.all or (answer is not None) == bool(args.answered):
+            rows.append((issue, answer))
+    kind = "open" if args.all else ("answered, waiting to be applied" if args.answered else "waiting for the owner")
+    print("%d decision%s %s%s." % (len(rows), "" if len(rows) == 1 else "s", kind,
+                                   " for " + args.project if args.project else ""))
+    for issue, answer in rows:
+        print("#%s %s" % (issue.get("number"), one_line(issue.get("title"))))
+        if answer is not None:
+            print("    Answer: %s" % answer)
+        if args.full:
+            for line in (issue.get("body") or "").splitlines():
+                print("    " + line)
+    return 0
+
+
+def cmd_applied(args):
+    slug = repo_slug()
+    where = one_line(args.where)
+    if not slug or not where:
+        print("--where must say where the answer was applied (a PR or commit). Nothing was changed.")
+        return 1
+    issue, err = api("GET", "repos/%s/issues/%d" % (slug, args.number))
+    if issue is None:
+        print("Could not read issue #%s: %s" % (args.number, err))
+        return 1
+    if "decide" not in label_names(issue):
+        print("Issue #%s is not a decision (no `decide` label). Nothing was changed." % args.number)
+        return 1
+    err = with_comments(slug, issue)
+    if err:
+        print("Could not read the comments of #%s: %s" % (args.number, err))
+        return 1
+    if answer_of(issue) is None:
+        print("Issue #%s has no Answer yet, so it cannot be applied. Nothing was changed." % args.number)
+        return 1
+    if issue.get("state") == "closed":
+        print("Issue #%s is already closed." % args.number)
+        return 0
+    _done, err = api("POST", "repos/%s/issues/%d/comments" % (slug, args.number), {"body": "Applied in %s." % where})
+    if err is None:
+        _done, err = api("PATCH", "repos/%s/issues/%d" % (slug, args.number), {"state": "closed"})
+    if err is not None:
+        print("Could not close issue #%s: %s" % (args.number, err))
+        return 1
+    print("Closed #%s as applied in %s." % (args.number, where))
+    return 0
+
+
 # ---------------------------------------------------------------- status
 
 def cmd_status(_args):
@@ -308,8 +494,25 @@ def main(argv=None):
     p_approve.add_argument("--note")
     p_approve.add_argument("--no-push", action="store_true")
     sub.add_parser("status", help="is this machine installed and up to date?")
+    p_decide = sub.add_parser("decide", help="file a design decision for the owner")
+    p_decide.add_argument("--project", required=True, choices=PROJECTS)
+    p_decide.add_argument("--title", required=True, help="the question, one sentence")
+    p_decide.add_argument("--context", required=True)
+    p_decide.add_argument("--option", action="append", default=[], help="repeat: 2 to 4 options")
+    p_decide.add_argument("--recommend", required=True)
+    p_decide.add_argument("--blocks", default="")
+    p_decide.add_argument("--default", default="")
+    p_list = sub.add_parser("decisions", help="list decisions in the inbox")
+    p_list.add_argument("--project", choices=PROJECTS)
+    p_list.add_argument("--answered", action="store_true", help="answered but not yet applied")
+    p_list.add_argument("--all", action="store_true", help="every open decision")
+    p_list.add_argument("--full", action="store_true", help="include each issue's text")
+    p_applied = sub.add_parser("applied", help="close an answered decision once it is applied")
+    p_applied.add_argument("--number", required=True, type=int)
+    p_applied.add_argument("--where", required=True)
     args = parser.parse_args(argv)
-    handler = {"install": cmd_install, "sync": cmd_sync, "approve": cmd_approve, "status": cmd_status}.get(args.command)
+    handler = {"install": cmd_install, "sync": cmd_sync, "approve": cmd_approve, "status": cmd_status,
+               "decide": cmd_decide, "decisions": cmd_decisions, "applied": cmd_applied}.get(args.command)
     if not handler:
         parser.print_help()
         return 1
