@@ -2,19 +2,20 @@
 
 Every project the owner has, and how its work reaches him. A session answering "decisions",
 "status" or "what am I missing" checks **every row**, not only the inbox: a project that files
-nothing looks finished when it is not. A row marked "not onboarded" means nobody is watching it.
+nothing looks finished when it is not. A row marked "not onboarded" means nobody has looked at it;
+"not wired yet" means it was looked at on the date given but files nothing to the inbox on its own.
 
 | Project (names he uses) | Repository | Unattended loop | Queue | Where owner-waiting work is written | Files to the inbox? |
 |---|---|---|---|---|---|
 | hyptnetik | `HyptNetik/hyptnetik` | AI-DEV, hourly (`C:\HyptAutopilot`; checkout `C:\ClaudeWork\projects\hyptnetik\gen6`). GPU work waits for TixlDev | Roadmap project `HyptNetik/projects/2` | Draft PRs waiting on look checks; old `Decide <n>` items on the roadmap | Yes: decisions, look-check requests, ideas |
 | composer, show catalogue | `HyptNetik/show-catalogue` | AI-DEV, every 30 minutes (`C:\ComposerAutopilot`; checkout `C:\ClaudeWork\projects\composer`) | Roadmap project 2, Area "Catalogue & media" | `HANDOFF.md`: "Questions for the owner", "Waiting on the owner" | Yes: decisions. Ideas: not yet |
 | ai-gateway, aidlp | `infinitron-com/ai-gateway` | None running that files anything. Its rules deny Claude raw `gh api` there: read it with git | `docs/work-queue.md` | Queue rows owned by `JOE` or `DECIDE`; `docs/decisions/` cards; `docs/e2e-results.md` | No. A chat files for it (first one: inbox issue 18) |
-| status, Infinitron Monitor | `infinitron-com/status` | Not onboarded | Unknown | Unknown | No |
-| offload | `infinitron-com/offload-mcp` | Not onboarded | Unknown | Unknown | No |
-| usage report | `infinitron-com/usage-report` | Not onboarded | Unknown | Unknown | No |
-| chat archive | `infinitron-com/claude-archive-job` | Not onboarded | Unknown | Unknown | No |
-| Wealth Navigator | `infinitron-com/wealthnavigator` | Not onboarded | Unknown | Unknown | No |
-| Infinitron website | `infinitron-com/infinitron-site` | Not onboarded | Unknown | Unknown | No |
+| status, Infinitron Monitor | `infinitron-com/status` | None | No queue file found; `AGENTS.md` holds the rules | Nothing found waiting (checked 2026-12-03: no open pull requests or issues, deploy on main green) | No. Not wired yet |
+| offload | `infinitron-com/offload-mcp` | None | None found | Nothing found waiting (checked 2026-12-03: no open pull requests or issues, all checks on main green) | No. Not wired yet |
+| usage report | `infinitron-com/usage-report` | None | None found | Nothing found waiting (checked 2026-12-03: no open pull requests or issues, all checks on main green) | No. Not wired yet |
+| chat archive | `infinitron-com/claude-archive-job` | None | None found | Nothing found waiting (checked 2026-12-03: no open pull requests or issues, all checks on main green) | No. Not wired yet |
+| Wealth Navigator | `infinitron-com/wealthnavigator` | None; worked from chats, last commit 2026-12-03 | `HANDOFF.md` ("Next" lines); issue 4 (a feature idea from November) | `HANDOFF.md`: checking the To review page on the real data, and GitHub billing if CI minutes are wanted. Personal financial data: never copy figures out of this repo | No. Not wired yet |
+| Infinitron website | `infinitron-com/infinitron-site` | None; last change 2026-10-28 | None found | Nothing found waiting (checked 2026-12-03: no open pull requests or issues, build on main green) | No. Not wired yet |
 | weekly audio | No repository known; work happens on AI-MUSIC01 | Not onboarded; AI-MUSIC01 has no claude-ops install | Unknown | Unknown | No |
 | claude-ops (this repo) | `joemarriott/claude-ops` | None | Its own issues and pull requests | Open pull requests that touch `settings/` | It is the inbox |
 
@@ -25,6 +26,14 @@ nothing looks finished when it is not. A row marked "not onboarded" means nobody
    there with no matching inbox issue is reported as "waiting on you, not in the inbox".
 3. Open pull requests only the owner merges (standing rules, "Merging pull requests").
 4. Each "not onboarded" project, by name, as not checked.
+
+## Loop prompts stay current on their own
+
+`machines/loops.json` lists each unattended loop, its checkout and where its prompts are installed.
+`scripts/Update-LoopPrompts.ps1` copies each prompt from `origin/main` of the loop's repository into place
+when it differs, and never writes an empty or unreadable one. The scheduled task
+`ClaudeOps-Update-LoopPrompts` runs it; the owner registers that task once per machine. A new loop, or a
+moved checkout, means a new entry in `loops.json`.
 
 ## Keeping this true
 

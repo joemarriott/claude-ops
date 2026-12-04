@@ -1,0 +1,20 @@
+[
+  {
+    "name": "hyptnetik",
+    "machine": "AI-DEV",
+    "repo": "C:\\ClaudeWork\\projects\\hyptnetik\\gen6",
+    "prompts": [
+      { "source": "Scripts/Autopilot/Worker.prompt.md", "target": "C:\\HyptAutopilot\\Worker.prompt.md" },
+      { "source": "Scripts/Autopilot/Morning.prompt.md", "target": "C:\\HyptAutopilot\\Morning.prompt.md" },
+      { "source": "Scripts/Autopilot/Evening.prompt.md", "target": "C:\\HyptAutopilot\\Evening.prompt.md" }
+    ]
+  },
+  {
+    "name": "composer",
+    "machine": "AI-DEV",
+    "repo": "C:\\ClaudeWork\\projects\\composer",
+    "prompts": [
+      { "source": "Scripts/Autopilot/Worker.prompt.md", "target": "C:\\ComposerAutopilot\\Worker.prompt.md" }
+    ]
+  }
+]
