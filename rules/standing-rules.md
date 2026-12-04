@@ -80,6 +80,21 @@ His words: "if you have stuff you can work on without waiting, then get started"
   proving on the AI-DEV desktop and over RDP). Only steps that truly need him are sent to him,
   batched.
 
+## A wait blocks one item, not the project (owner, 2026-12-03)
+
+His words: "if you are waiting for me on a gen6 question, you should be working on gen7 and
+backlog while you wait". This goes for every project.
+
+- When an item waits on him (a decision, a look check, a go-ahead), ask through the inbox and
+  take the next item that does not wait: the rest of the current release, then the next
+  release or generation, then the backlog.
+- If the queue has nothing eligible, make the next item from a merged design or research doc or
+  the backlog. An empty queue while work exists is a gap to fix, not a reason to stop.
+- Work for a later release is prepared as far as it can go without him (code, tests, draft PRs).
+  The steps on the always-ask list (a recompile, a gen bump, a deploy) still wait for his go.
+- A loop's queue order must name every track the owner has opened. When he opens a new one, add
+  it to that loop's prompt the same turn.
+
 ## When the owner finds a gap (owner, 2026-12-03)
 
 His words: "when I ask these kind of questions, you need to fix and add to the claude-ops".
