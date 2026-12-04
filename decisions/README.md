@@ -74,5 +74,10 @@ permission: anything on the always-ask list still needs its own answered decisio
   B cost"), that question stays unanswered, the session carries on with the remaining questions,
   and gives him what he asked for at the end of the round. One side question never stops the
   rest of the batch.
+- Never ask him to do something that is already done. When a question depends on a pull request,
+  read its state immediately before asking, in the same step (`gh api repos/<repo>/pulls/<n>`):
+  if it is merged or closed, record that as a comment, mark the decision applied or answered as
+  fits, and do not ask. The same goes for a scheduled task setting, a file he was to copy, or a
+  job he was to start: look first.
 - Before asking, check that the question is still true (a job that was 45 minutes in may be nine
   hours in). Say what changed in the question; do not rewrite the options.
