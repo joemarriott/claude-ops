@@ -107,6 +107,18 @@ His words: "is that really the only single decision pending across all projects?
 - An item too vague to give options is still reported: file it as one question asking what he
   wants, or list it by name in the reply.
 
+## "I can't see that from here" is a gap to close (owner, 2026-12-04)
+
+His words, on a session saying it could not read a roadmap board: "lets fix this".
+
+- A session that cannot read or reach something it needs does not answer from inference and move on.
+  It gets the thing published where every session can read it: the machine reports
+  (`[status] <MACHINE>` and `[queue] ...` issues in claude-ops, written by `scripts/ops_machine.py`),
+  or an `ops` request that the machine's supervisor carries out.
+- If the same thing will be needed again, add it to the machine report, not to a one-off request.
+- The owner is asked to paste a command only for what truly needs him: a password, a sign-in, a
+  first registration on a machine no session can reach.
+
 ## When the owner finds a gap (owner, 2026-12-03)
 
 His words: "when I ask these kind of questions, you need to fix and add to the claude-ops".
