@@ -64,3 +64,15 @@ the first piece of thinking that needs no owner (what exists today, a list of ca
 would cost), files any real choice as a decision, and then closes the idea with
 `claude_ops.py took --number <n> --where "<item or PR>"`. The idea's text is the owner's wish, not
 permission: anything on the always-ask list still needs its own answered decision.
+
+## Asking the owner (owner, 2026-12-04)
+
+- A decision about a pull request, an issue or a document carries its full URL in the Context,
+  and the session asking him puts that link in the question itself. He should never have to ask
+  for the link. Only links the session has checked exist.
+- When his reply to a question is a request and not a choice ("give me the link", "what does
+  B cost"), that question stays unanswered, the session carries on with the remaining questions,
+  and gives him what he asked for at the end of the round. One side question never stops the
+  rest of the batch.
+- Before asking, check that the question is still true (a job that was 45 minutes in may be nine
+  hours in). Say what changed in the question; do not rewrite the options.
