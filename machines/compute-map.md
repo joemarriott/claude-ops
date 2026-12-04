@@ -31,7 +31,7 @@ written it down yet: check on the machine and fill it in by pull request.
 | VM 142 (`10.60.0.20`) | The owner's ai-gateway test appliance | Only what `ai-gateway/CLAUDE.md` allows (`deploy.ps1 -UpdateCode`, `-Rollback`, throwaway test keys) |
 | VM 143 (`10.62.0.10`) | ai-gateway client test VM | Reached over the RDP relay from AI-DEV |
 | Catalogue VM (`10.60.0.23`) | Debian, PostgreSQL and the show-catalogue service on port 5080 | Only what `show-catalogue`'s `HANDOFF.md` and `AGENTS.md` allow; the owner approves what is sent to the live catalogue |
-| Media share `ai-nas` (`10.60.0.100`) | The media tree, `M:` on AI-DEV. Some files may be cloud-only | Check before you open: opening a cloud-only file downloads it. The share account is the owner's and is never written into a repo |
+| Media share `ai-nas` (`10.60.0.100`) | The media tree. Address it as `\\10.60.0.100\media` (UNC): `M:` is a drive letter of the owner's interactive logon and a scheduled run may see it as Disconnected (found 2026-12-04, composer worker). The name `ai-nas` does not resolve on every machine. Some files may be cloud-only | Check before you open: opening a cloud-only file downloads it. The share account is the owner's and is never written into a repo |
 
 ## Off-limits
 
