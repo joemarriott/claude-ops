@@ -95,6 +95,18 @@ backlog while you wait". This goes for every project.
 - A loop's queue order must name every track the owner has opened. When he opens a new one, add
   it to that loop's prompt the same turn.
 
+## "Nothing is waiting" must be true everywhere (owner, 2026-12-03)
+
+His words: "is that really the only single decision pending across all projects?" It was not.
+
+- The inbox is the only place he looks. Anything that waits on him anywhere else (a handoff
+  file, a work queue, a draft PR that needs his go, a project item) is filed in the inbox the
+  moment a session sees it, with real options. Do not leave it where it was found.
+- Never say "nothing else is waiting on you" from the inbox alone. Say it only after the
+  sweep in `projects/README.md`, or say "nothing in the inbox" and name what was not swept.
+- An item too vague to give options is still reported: file it as one question asking what he
+  wants, or list it by name in the reply.
+
 ## When the owner finds a gap (owner, 2026-12-03)
 
 His words: "when I ask these kind of questions, you need to fix and add to the claude-ops".
