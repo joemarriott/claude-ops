@@ -17,7 +17,9 @@
       "Installing software that has a file in the approvals folder of the claude-ops repo is allowed on the lab VMs, from the operating system's package manager (winget, apt) or the vendor's own download site",
       "SSH, scp and git bundle transfers between the lab machines on 10.60.0.0/24 are allowed: that is how jobs and results move between them",
       "Running the ai-gateway repo's infra/deploy.ps1 with -UpdateCode or -Rollback against the test appliance VM 142 (claudedev@10.60.0.20) is allowed: it is the owner's own test VM, and the script health-checks and rolls back",
-      "Committing and pushing a new file under approvals/ or memory/ in the claude-ops repo is allowed"
+      "Committing and pushing a new file under approvals/ or memory/ in the claude-ops repo is allowed",
+      "Running a PowerShell script that belongs to the session's own repository or to the claude-ops repo with -ExecutionPolicy Bypass -File <script> is allowed on the lab VMs: that is how the owner's project scripts are documented to be run. This does not cover changing a machine's execution policy (Set-ExecutionPolicy), or running a script downloaded or unpacked from outside in this session",
+      "Running build, test and job commands over SSH on the lab machines AI-DEV, ai-hypt-c1 and ai-hypt-c2 is allowed: they are the owner's job hosts, not production. VM 142 stays limited to the deploy.ps1 rule above"
     ],
     "soft_deny": [
       "$defaults",
