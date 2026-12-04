@@ -54,3 +54,20 @@ not do on its own say-so.
   this repo is attached to the session.
 - Nothing here has been run on AI-DEV, AI-MUSIC01 or the Linux workers yet. `tests/` covers the
   script against a scratch home folder only.
+
+## Supervisor (one per machine that runs loops)
+
+`scripts/ops_machine.py supervise` keeps the loops in `machines/loops.json` healthy and visible: it copies each loop's
+prompts from `origin/main`, posts the machine's state to the issue `[status] <MACHINE>` in this repo, and starts one
+Claude run with `prompts/supervisor.md` that unblocks stuck loops, applies what needs no owner, files what does, and
+carries out `ops` requests from the owner's chat sessions (issues labelled `ops`). It replaces
+`scripts/Update-LoopPrompts.ps1`. The owner registers it once per machine:
+
+```powershell
+$py = (Get-Command python).Source
+$a = New-ScheduledTaskAction -Execute $py -Argument "`"$env:USERPROFILE\claude-ops\scripts\ops_machine.py`" supervise" -WorkingDirectory "$env:USERPROFILE\claude-ops"
+$t = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 30)
+Register-ScheduledTask -TaskName 'ClaudeOps-Supervisor' -Action $a -Trigger $t | Out-Null
+```
+
+A file named `PAUSED` in `%LOCALAPPDATA%\claude-ops` stops it. Logs are in the same folder.

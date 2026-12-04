@@ -1,0 +1,132 @@
+"""Tests for scripts/ops_machine.py with a scratch repository and loop folder. Run: python -m unittest discover tests"""
+import argparse
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location("ops_machine", str(REPO / "scripts" / "ops_machine.py"))
+om = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(om)
+
+LONG = "You are one unattended worker run.\n" + ("Do exactly one item, then stop. " * 20) + "\n"
+
+
+def sh(*args, cwd):
+    subprocess.run(args, cwd=cwd, check=True, capture_output=True)
+
+
+class MachineTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        os.environ["CLAUDE_OPS_STATE"] = str(root / "state")
+        os.environ["COMPUTERNAME"] = "TESTBOX"
+        self.origin = root / "origin"
+        self.origin.mkdir()
+        sh("git", "init", "-q", "-b", "main", cwd=self.origin)
+        sh("git", "config", "user.email", "t@example.com", cwd=self.origin)
+        sh("git", "config", "user.name", "t", cwd=self.origin)
+        (self.origin / "Worker.prompt.md").write_text(LONG, encoding="utf-8")
+        (self.origin / "Tiny.prompt.md").write_text("short\n", encoding="utf-8")
+        sh("git", "add", "-A", cwd=self.origin)
+        sh("git", "commit", "-q", "-m", "one", cwd=self.origin)
+        self.clone = root / "clone"
+        sh("git", "clone", "-q", str(self.origin), str(self.clone), cwd=root)
+        self.loopdir = root / "loop"
+        self.loopdir.mkdir()
+        self.config = root / "loops.json"
+        self.loops = [
+            {"name": "alpha", "machine": "testbox", "repo": str(self.clone), "prompts": [
+                {"source": "Worker.prompt.md", "target": str(self.loopdir / "Worker.prompt.md")},
+                {"source": "Tiny.prompt.md", "target": str(self.loopdir / "Tiny.prompt.md")},
+                {"source": "Missing.prompt.md", "target": str(self.loopdir / "Missing.prompt.md")}]},
+            {"name": "beta", "machine": "testbox", "repo": str(root / "nowhere"), "prompts": [
+                {"source": "Worker.prompt.md", "target": str(self.loopdir / "Beta.prompt.md")}]},
+            {"name": "other", "machine": "ELSEWHERE", "repo": str(self.clone), "prompts": [
+                {"source": "Worker.prompt.md", "target": str(self.loopdir / "Other.prompt.md")}]}]
+        self.config.write_text(json.dumps(self.loops), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def update(self, whatif=False):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            om.cmd_update_prompts(argparse.Namespace(config=str(self.config), whatif=whatif))
+        return out.getvalue()
+
+    def test_each_loop_is_its_own_entry_and_other_machines_are_left_alone(self):
+        mine = om.my_loops(str(self.config))
+        self.assertEqual([l["name"] for l in mine], ["alpha", "beta"])
+
+    def test_whatif_changes_nothing(self):
+        out = self.update(whatif=True)
+        self.assertIn("would update", out)
+        self.assertFalse((self.loopdir / "Worker.prompt.md").exists())
+
+    def test_update_writes_good_prompt_and_keeps_short_missing_and_no_repo(self):
+        (self.loopdir / "Tiny.prompt.md").write_text("installed tiny stays", encoding="utf-8")
+        out = self.update()
+        text = (self.loopdir / "Worker.prompt.md").read_bytes().decode("utf-8")
+        self.assertEqual(text, LONG.replace("\n", "\r\n"))
+        self.assertEqual((self.loopdir / "Tiny.prompt.md").read_text(encoding="utf-8"), "installed tiny stays")
+        self.assertFalse((self.loopdir / "Missing.prompt.md").exists())
+        self.assertFalse((self.loopdir / "Beta.prompt.md").exists())
+        self.assertFalse((self.loopdir / "Other.prompt.md").exists())
+        self.assertIn("short", out)
+        self.assertIn("unreadable", out)
+        self.assertIn("no-repo", out)
+        self.assertEqual(self.update(), out.replace(
+            [l for l in out.splitlines() if l.startswith("updated")][0] + "\n", ""))
+
+    def test_new_commit_on_origin_reaches_the_installed_prompt(self):
+        self.update()
+        (self.origin / "Worker.prompt.md").write_text(LONG + "Step 9: new.\n", encoding="utf-8")
+        sh("git", "commit", "-q", "-am", "two", cwd=self.origin)
+        self.assertIn("updated", self.update())
+        self.assertIn("Step 9: new.", (self.loopdir / "Worker.prompt.md").read_text(encoding="utf-8"))
+
+    def test_report_shows_stale_prompt_paused_logs_and_state(self):
+        (self.loopdir / "Worker.prompt.md").write_text("old prompt", encoding="utf-8")
+        (self.loopdir / "PAUSED").write_text("Two worker runs in a row failed.", encoding="utf-8")
+        (self.loopdir / "logs").mkdir()
+        (self.loopdir / "logs" / "Worker-20261204-000000.log").write_text("did things\nexit code: 0\n", encoding="utf-8")
+        state = self.clone / ".temp" / "autopilot"
+        state.mkdir(parents=True)
+        (state / "state.md").write_text("result: skipped (no change)\nnext: apply #8\n", encoding="utf-8")
+        body = om.build_report(om.my_loops(str(self.config)))
+        self.assertIn("NOT CURRENT", body)
+        self.assertIn("PAUSED file present", body)
+        self.assertIn("exit code: 0", body)
+        self.assertIn("next: apply #8", body)
+        self.assertIn("no-repo", body)
+        self.assertLessEqual(len(body), om.BODY_LIMIT)
+
+    def test_supervise_respects_paused_lock_and_cap_without_starting_claude(self):
+        folder = om.state_dir()
+        args = argparse.Namespace(daily_cap=0, lock_minutes=90, minutes=1, model="sonnet", effort="medium",
+                                  claude="definitely-not-a-real-command")
+        (folder / "PAUSED").write_text("stop", encoding="utf-8")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            om.cmd_supervise(args)
+        self.assertIn("PAUSED", out.getvalue())
+        (folder / "PAUSED").unlink()
+        (folder / "supervisor.lock").write_text("1", encoding="utf-8")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            om.cmd_supervise(args)
+        self.assertIn("another supervisor run", out.getvalue())
+        self.assertTrue((folder / "supervisor.lock").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
