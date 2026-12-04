@@ -138,6 +138,29 @@ His words: "when I ask these kind of questions, you need to fix and add to the c
   or whose row says "not onboarded", it adds or completes the row and wires the project to the
   inbox before, or as part of, that work.
 
+## Offload bulk text work (owner, 2026-11 and 2026-12-04)
+
+His words: "start using it more" (the Offload server, 2026-11), and on 2026-12-04 he asked whether
+there was "a standing rule in claude-ops to offload to Azure when applicable". There was not.
+
+- The Offload server (`infinitron-com/offload-mcp`) is built and running in the cloud. Bulk,
+  low-judgment text work goes to it, not to the session's own model: summarising, extracting from
+  or classifying many files, logs, emails or rows; many drafts or variants; first-pass
+  translation or reformatting of long text; any input too long to read efficiently.
+- The server's own instructions are the provider rules, and they win over this file. In short:
+  Azure is the default, and client data, Infinitron business data and personal data stay on Azure
+  as confidential. Gemini only when the owner asks for it, and only for non-sensitive material.
+  Suggest the Claude provider for quality-sensitive bulk work, never switch to it silently, and
+  its spend cap per credit cycle holds.
+- Keep in the session anything that needs judgment, careful reasoning, code, or the final wording
+  the owner will send. Read the job summary and spot-check one or two results before relying on
+  them.
+- The server asks for the owner's approval of provider, item count and estimated cost before
+  each job. That still holds. A job an unattended session wants to run goes to the decisions
+  inbox like any other question, and the session carries on with other work meanwhile.
+- If the Offload server is not connected on a machine, do the work in the session, and record
+  the gap in that machine's row of `machines/compute-map.md` so it gets wired.
+
 ## Proposed, not yet approved by the owner
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
