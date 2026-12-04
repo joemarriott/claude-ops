@@ -22,7 +22,10 @@ if (-not $Config) { $Config = Join-Path $root 'machines\loops.json' }
 git -C $root pull -q --ff-only 2>$null | Out-Null
 
 if (-not (Test-Path -LiteralPath $Config)) { "no config at $Config"; exit 0 }
-$loops = @(Get-Content -LiteralPath $Config -Raw | ConvertFrom-Json)
+# Windows PowerShell 5.1 hands a JSON array down the pipeline as ONE object; assigning it first and then
+# piping makes it one entry per loop (without this, every loop was treated as a single merged entry and skipped).
+$parsed = Get-Content -LiteralPath $Config -Raw | ConvertFrom-Json
+$loops = @($parsed | ForEach-Object { $_ })
 $mine = @($loops | Where-Object { $_.machine -eq $env:COMPUTERNAME })
 if ($mine.Count -eq 0) { "no loops listed for $env:COMPUTERNAME"; exit 0 }
 
