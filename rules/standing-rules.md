@@ -28,6 +28,26 @@ Nothing in `approvals/` covers these, and an old yes never carries over:
 - changing firewall, network, accounts, keys or permission settings on any machine;
 - anything at all on the owner's two personal workstations (see the compute map).
 
+## Merging pull requests (owner, 2026-12-03)
+
+The owner asked for "a standing rule to approve PR's that have no conflicts" and, asked which pull
+requests, chose "Anything without conflicts".
+
+- A session may merge a pull request that a Claude session opened, in any of the owner's repos,
+  without asking him, when GitHub shows no conflict with the base branch. This includes changes
+  to worker prompts, runbooks, `AGENTS.md` and the rules, machines and scripts in this repo.
+- The projects' own rules still hold, because this rule is about who presses merge, not about
+  what is ready: a failing test or CI run still blocks; use the project's merge script where it
+  has one; one change per pull request; say in your summary what you merged.
+- A draft stays a draft. A pull request that waits on the owner's look check, or on a decision
+  that has no answer yet, is not ready and is not merged under this rule.
+- **Not covered: the owner merges these himself.** A change to Claude's own permission settings,
+  deny rules or hooks, or to the scripts and workflows that guard merging: `.claude/`,
+  `.githooks/`, `.github/workflows/`, `settings/` in this repo, `tools/Merge-*.ps1`,
+  `Scripts/Merge-Pr.ps1`, and ai-gateway's `CLAUDE.md`. Claude does not loosen the checks on
+  itself, whoever asks. It prepares the pull request and says it is waiting for him.
+- Merging is not deploying. Deploys, recompiles and writes to live data stay on the always-ask list.
+
 ## Use the machines well
 
 - Send a job to the cheapest machine that can run it. Work that needs no GPU and no Windows
