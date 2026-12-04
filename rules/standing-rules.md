@@ -80,6 +80,12 @@ His words: "when I ask these kind of questions, you need to fix and add to the c
   session answering "decisions" or "status" checks every row there, and names the projects
   nobody is watching.
 - An answer that only explains, and leaves the next session to make the same miss, is not done.
+- **This holds for every project, not only the current ones** (owner, 2026-12-03: "this goes for
+  every project. not just the current ones"). All the rules in this file, the decisions inbox,
+  ideas intake, never idling without asking, and the fix-the-gap rule apply to any project he has
+  or starts. The first time a session works on a project that has no row in `projects/README.md`,
+  or whose row says "not onboarded", it adds or completes the row and wires the project to the
+  inbox before, or as part of, that work.
 
 ## Proposed, not yet approved by the owner
 

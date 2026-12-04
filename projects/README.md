@@ -28,6 +28,9 @@ nothing looks finished when it is not. A row marked "not onboarded" means nobody
 
 ## Keeping this true
 
+- The standing rules apply to every project the owner has or starts, listed here or not. A project
+  missing from this table is a gap to fix, not a project the rules skip.
+
 - A new project, a new loop, a moved checkout or a changed queue: update the row in the same
   change.
 - Onboarding a project means: its worker files decisions and ideas to the inbox, its row says so,
