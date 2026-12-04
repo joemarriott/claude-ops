@@ -3,6 +3,7 @@
 
     python ops_machine.py update-prompts [--whatif]   copy each loop's prompts from origin/main of its repo
     python ops_machine.py heartbeat [--print]         post this machine's state to the claude-ops issue "[status] <MACHINE>"
+                                                      and each loop's roadmap queue to "[queue] <owner> project <n>"
     python ops_machine.py supervise                   update-prompts, heartbeat, then ONE Claude run with
                                                       prompts/supervisor.md, then heartbeat again
 
@@ -198,6 +199,106 @@ def build_report(loops=None, now=None):
     return "\n".join(lines)[:BODY_LIMIT]
 
 
+def field(item, *names):
+    """A project item's field by name, ignoring case and spaces (gh spells them several ways)."""
+    wanted = {n.replace(" ", "").lower() for n in names}
+    for key, value in item.items():
+        if key.replace(" ", "").replace("_", "").lower() in wanted:
+            if isinstance(value, dict):
+                value = value.get("name") or value.get("title") or value.get("text") or ""
+            return "" if value is None else str(value)
+    return ""
+
+
+def project_items(owner, number):
+    """Items of a GitHub project through the GitHub CLI on this machine; None when it cannot be read."""
+    code, out, _ = run(["gh", "project", "item-list", str(number), "--owner", owner, "--format", "json",
+                        "--limit", "800"], timeout=180)
+    if code != 0:
+        return None
+    try:
+        data = json.loads(out)
+    except ValueError:
+        return None
+    return data.get("items") if isinstance(data, dict) else data
+
+
+def rank_of(item):
+    try:
+        return float(field(item, "rank") or 500)
+    except ValueError:
+        return 500.0
+
+
+def queue_report(owner, number, items, now=None):
+    """What a loop can take without the owner, and what waits on him, from a project's items."""
+    now = now or datetime.datetime.now().astimezone()
+    lines = ["Roadmap project %s of %s, written by `ops_machine.py` on %s at %s. Machine-made; replaced on every run."
+             % (number, owner, machine(), now.strftime("%Y-%m-%d %H:%M %z")), ""]
+    if items is None:
+        return "\n".join(lines + ["The project could not be read on this machine (`gh project item-list` failed)."])
+    rows = []
+    for item in items:
+        status = field(item, "status") or "(none)"
+        group = " / ".join(x for x in (field(item, "release"), field(item, "gen6phase", "gen 6 phase", "phase")) if x)
+        rows.append({"title": field(item, "title")[:110], "status": status, "group": group or "(no release)",
+                     "area": field(item, "area") or "(no area)", "waiting": field(item, "waitingon", "waiting on"),
+                     "rank": rank_of(item)})
+    open_rows = [r for r in rows if r["status"].lower() not in ("done", "closed", "dropped")]
+    todo = [r for r in open_rows if r["status"].lower() == "todo"]
+    free = sorted((r for r in todo if not r["waiting"]), key=lambda r: (r["group"], r["rank"]))
+    waiting = [r for r in open_rows if r["waiting"]]
+    lines += ["**%d items, %d open. Todo with nothing waiting (a worker can take them): %d. Waiting on something: %d. In progress: %d.**"
+              % (len(rows), len(open_rows), len(free), len(waiting),
+                 len([r for r in open_rows if r["status"].lower() == "in progress"])), ""]
+
+    def table(title, key, source):
+        counts = {}
+        for r in source:
+            counts[r[key]] = counts.get(r[key], 0) + 1
+        out = ["### %s" % title, "| | Count |", "|---|---|"]
+        return out + ["| %s | %d |" % (k, v) for k, v in sorted(counts.items(), key=lambda kv: -kv[1])] + [""]
+
+    lines += table("Takeable Todo items by release", "group", free)
+    lines += table("Takeable Todo items by area", "area", free)
+    lines += table("Open items that wait, by what they wait on", "waiting", waiting)
+    lines += ["### Next takeable items (release, rank order; first 40)"]
+    lines += ["- [%s, rank %g, %s] %s" % (r["group"], r["rank"], r["area"], r["title"]) for r in free[:40]] or ["- none"]
+    lines += ["", "### Waiting items (first 40)"]
+    lines += ["- [%s] waits on **%s**: %s" % (r["group"], r["waiting"], r["title"]) for r in waiting[:40]] or ["- none"]
+    return "\n".join(lines)[:BODY_LIMIT]
+
+
+def post_issue(title, body):
+    """Create or replace the body of the open issue with this title (label status)."""
+    slug = claude_ops.repo_slug()
+    if not slug:
+        return "cannot tell which GitHub repository this clone is"
+    issues, err = claude_ops.api("GET", "repos/%s/issues?state=open&labels=status&per_page=100" % slug)
+    if err:
+        return err
+    for issue in issues or []:
+        if issue.get("title") == title and "pull_request" not in issue:
+            _, err = claude_ops.api("PATCH", "repos/%s/issues/%s" % (slug, issue["number"]), {"body": body})
+            return err
+    _, err = claude_ops.api("POST", "repos/%s/issues" % slug, {"title": title, "body": body, "labels": ["status"]})
+    return err
+
+
+def post_queues(loops=None):
+    """Post one "[queue] <owner> project <n>" issue per project named in this machine's loops."""
+    seen, results = set(), []
+    for loop in (my_loops() if loops is None else loops):
+        queue = loop.get("queue") or {}
+        key = (queue.get("project_owner"), queue.get("project_number"))
+        if not all(key) or key in seen:
+            continue
+        seen.add(key)
+        err = post_issue("[queue] %s project %s" % key, queue_report(key[0], key[1], project_items(*key)))
+        results.append("queue %s/%s: %s" % (key[0], key[1], err or "posted"))
+    return results
+
+
 def post_report(body):
     """Create or replace the body of the open issue "[status] <MACHINE>" (label status)."""
     slug = claude_ops.repo_slug()
@@ -222,6 +323,8 @@ def cmd_heartbeat(args):
         return 0
     err = post_report(body)
     print("heartbeat: %s" % (err or "posted"))
+    for line in post_queues():
+        print(line)
     return 0
 
 
@@ -254,6 +357,8 @@ def cmd_supervise(args):
         claude_ops.git("pull", "-q", "--ff-only")
         cmd_update_prompts(argparse.Namespace(config=None, whatif=False))
         print("heartbeat: %s" % (post_report(build_report()) or "posted"))
+        for line in post_queues():
+            print(line)
         now = datetime.datetime.now()
         today = now.strftime("%Y%m%d")
         if runs_today(folder, today) >= args.daily_cap:

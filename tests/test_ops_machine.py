@@ -127,6 +127,24 @@ class MachineTests(unittest.TestCase):
         self.assertIn("another supervisor run", out.getvalue())
         self.assertTrue((folder / "supervisor.lock").exists())
 
+    def test_queue_report_counts_takeable_and_waiting_items(self):
+        items = [
+            {"title": "Kick patch", "status": "Todo", "release": "Gen 6", "gen 6 phase": "2", "rank": 5, "area": "Show"},
+            {"title": "More effects", "status": "Todo", "release": "Gen 7", "Area": "Effects"},
+            {"title": "Look at camera", "status": "Todo", "release": "Gen 6", "waiting On": "Look check"},
+            {"title": "Recompile", "status": "In Progress", "release": "Gen 7", "waitingOn": {"name": "Decision"}},
+            {"title": "Old thing", "status": "Done", "release": "Gen 5"}]
+        body = om.queue_report("HyptNetik", 2, items)
+        self.assertIn("5 items, 4 open. Todo with nothing waiting (a worker can take them): 2. Waiting on something: 2. In progress: 1.", body)
+        self.assertIn("| Gen 6 / 2 | 1 |", body)
+        self.assertIn("| Gen 7 | 1 |", body)
+        self.assertIn("| Look check | 1 |", body)
+        self.assertIn("| Decision | 1 |", body)
+        self.assertIn("[Gen 6 / 2, rank 5, Show] Kick patch", body)
+        self.assertIn("waits on **Look check**: Look at camera", body)
+        self.assertNotIn("Old thing", body)
+        self.assertIn("could not be read", om.queue_report("HyptNetik", 2, None))
+
 
 if __name__ == "__main__":
     unittest.main()
