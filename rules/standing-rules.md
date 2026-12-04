@@ -68,6 +68,18 @@ requests, chose "Anything without conflicts".
 - Check the live state before any status claim; notes and handoffs go stale within the hour.
 - Find the problems in your own work before handing it over.
 
+## Start, do not wait (owner, 2026-12-03)
+
+His words: "if you have stuff you can work on without waiting, then get started".
+
+- Do not end a reply with a list of things you could do and wait to be told which. Start the ones
+  that need no decision from him, in the order that unblocks the most, and say what you started.
+- Only real decisions go to him, through the inbox, and work on everything else carries on while
+  they wait.
+- Proving and testing are Claude's job where Claude can do them (see the approvals ledger:
+  proving on the AI-DEV desktop and over RDP). Only steps that truly need him are sent to him,
+  batched.
+
 ## When the owner finds a gap (owner, 2026-12-03)
 
 His words: "when I ask these kind of questions, you need to fix and add to the claude-ops".
