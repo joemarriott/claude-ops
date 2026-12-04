@@ -1,0 +1,38 @@
+# Compute map
+
+Which machine is for what. Pick the first row that can run the job. "Unknown" means nobody has
+written it down yet: check on the machine and fill it in by pull request.
+
+## Routing, in order
+
+1. **No GPU, no Windows needed** (Python suites, shader compiles, crawls of data, text work):
+   Linux workers `ai-hypt-c1` / `ai-hypt-c2`.
+2. **Needs Windows but no screen and no GPU** (PowerShell suites, .NET builds, signing):
+   AI-DEV, in a background or SSH session. Do not take the desktop.
+3. **Needs a Windows desktop** (screen control, an app that needs a display, RDP relay):
+   AI-DEV's desktop session, held only for that step.
+4. **Needs a real GPU**: TixlDev, under `gpu.lock`, only around the drawing step.
+5. **Needs Ableton or DJ Studio**: AI-MUSIC01.
+
+## Machines Claude controls
+
+| Machine | What it is | Use it for | Exclusive resource | Never |
+|---|---|---|---|---|
+| `ai-hypt-c1`, `ai-hypt-c2` | Debian compile workers. Cores and RAM: unknown | Heavy non-GPU work | None known | Put credentials on them; disturb a running recompile; test-compile a real run's shader hashes |
+| AI-DEV | Windows 11 VM, 8 logical CPUs, 24 GB RAM, no GPU (software renderer). `10.60.0.25`, user `claudeadmin` (admin) | Windows jobs without a GPU; the ai-gateway queue loop; hook-release signing; RDP relay to the client VM; the browser for Claude's scheduled browser tasks | **The signed-in desktop session**: one job at a time. No lock exists yet (proposed: `desktop.lock`) | Run a long job in the desktop session that could run in the background or on a worker |
+| AI-MUSIC01 | Windows 11 VM on the isolated AI VLAN. Ableton Live 12 Suite authorised for user `claude`, a **standard, non-admin** user | Music work. Role in other development: unknown | Ableton (one instance) | Expect to install software: the owner's account does installs here |
+| TixlDev | Windows 11 VM with a share of the GTX 1080 Ti. **Offline since early December 2026** (host hardware failure) | Anything that must draw on a GPU; ran the Hyptnetik unattended loop | **The GPU**, under `C:\HyptWT\gpu.lock` | Hold the GPU lock during CPU-only steps |
+| Cloud sessions (claude.ai/code) | Short-lived Linux container, no access to the lab network | Docs, reviews, Python tests that need nothing from the lab | None | Assume it can reach any lab machine |
+
+## Targets, not compute
+
+| Target | What it is | Rule |
+|---|---|---|
+| VM 142 (`10.60.0.20`) | The owner's ai-gateway test appliance | Only what `ai-gateway/CLAUDE.md` allows (`deploy.ps1 -UpdateCode`, `-Rollback`, throwaway test keys) |
+| VM 143 (`10.62.0.10`) | ai-gateway client test VM | Reached over the RDP relay from AI-DEV |
+
+## Off-limits
+
+The owner's two personal workstations: the RTX 5070 Ti machine (where the live show runs) and
+TOWER (the 1080 Ti host). Claude does not control or change anything on them. A check that needs
+the 5070 Ti becomes one batched request to the owner.

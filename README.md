@@ -1,0 +1,54 @@
+# claude-ops
+
+One home for everything Claude should know on **every** machine it runs on, so nothing has to be
+taught twice and nothing is lost when a machine goes down.
+
+| Folder | What it holds | Who changes it |
+|---|---|---|
+| `rules/` | Standing rules that apply in every project (`standing-rules.md`) | Owner merges (pull request) |
+| `approvals/` | The approve-once ledger: one file per thing the owner has approved | Any session, when the owner says it in that session |
+| `machines/` | The compute map: which machine is for what, what is exclusive, what never runs there | Owner merges |
+| `settings/` | The Claude Code user-settings template (auto mode, trusted lab, session-start sync) | Owner merges |
+| `memory/` | Shared notes, one file per note, grouped by project | Any session |
+| `scripts/` | `claude_ops.py`: install, sync, record an approval, show status | Owner merges |
+
+## Install on a machine (once per machine and Windows user)
+
+Needs git and Python 3.8 or later. Clone the repo anywhere, then:
+
+    python scripts/claude_ops.py install           # shows what would change, changes nothing
+    python scripts/claude_ops.py install --apply   # makes the changes
+
+`install` does three things in that user's `~/.claude`:
+
+1. adds one import line to `CLAUDE.md`, so `rules/standing-rules.md`, the approvals index and the
+   compute map load in every session;
+2. merges `settings/user-settings.template.json` into `settings.json` (a dated backup is written
+   first; your existing entries are kept, and nothing of yours is removed);
+3. adds a session-start step that pulls this repo, so each session starts with the current rules.
+
+Run it again after the template changes. `python scripts/claude_ops.py status` shows whether the
+machine is installed and up to date.
+
+**Run the install yourself.** It changes Claude's own permission settings, which Claude should
+not do on its own say-so.
+
+## How a rule gets here
+
+- **You approve something** ("ok to install ffmpeg"): the session runs
+  `python scripts/claude_ops.py approve --what ffmpeg --kind install --words "<your words>"`.
+  That writes `approvals/install-ffmpeg.md`, commits and pushes it. From then on it applies on
+  every machine in the compute map.
+- **You set a standing rule** ("from now on ..."): the session opens a pull request against
+  `rules/standing-rules.md`. You merge it.
+- **Claude learns something worth keeping**: one new file under `memory/<project>/`.
+
+## Limits to know about
+
+- GitHub does not enforce branch rules on a private repo of a free personal account, so "owner
+  merges" for `rules/`, `settings/`, `machines/` and `scripts/` is a convention the rules state,
+  not something GitHub blocks.
+- Sessions in the cloud (claude.ai/code) do not read `~/.claude`. They see these rules only when
+  this repo is attached to the session.
+- Nothing here has been run on AI-DEV, AI-MUSIC01 or the Linux workers yet. `tests/` covers the
+  script against a scratch home folder only.

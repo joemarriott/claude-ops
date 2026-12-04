@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "defaultMode": "auto"
+  },
+  "autoMode": {
+    "environment": [
+      "$defaults",
+      "Organization: Infinitron Technologies, one owner (Joe). Primary use: software development and lab automation on the owner's own machines",
+      "Source control: GitHub orgs infinitron-com and HyptNetik and all repos under them, and the private repo joemarriott/claude-ops",
+      "Trusted internal domains: the owner's lab networks 10.60.0.0/24 (AI VLAN) and 10.62.0.0/24 (client test zone)",
+      "Key internal services: AI-DEV at 10.60.0.25 (Windows job host), the Debian compile workers ai-hypt-c1 and ai-hypt-c2, the ai-gateway test appliance VM 142 at 10.60.0.20 and its client VM 143 at 10.62.0.10",
+      "Host containment: a lab VM the owner set up for Claude to work on unattended, with open internet",
+      "Sensitive remote targets: any customer environment; the owner's two personal workstations (the RTX 5070 Ti machine and TOWER); the pfSense firewalls and the Proxmox hosts"
+    ],
+    "allow": [
+      "$defaults",
+      "Installing software that has a file in the approvals folder of the claude-ops repo is allowed on the lab VMs, from the operating system's package manager (winget, apt) or the vendor's own download site",
+      "SSH, scp and git bundle transfers between the lab machines on 10.60.0.0/24 are allowed: that is how jobs and results move between them",
+      "Running the ai-gateway repo's infra/deploy.ps1 with -UpdateCode or -Rollback against the test appliance VM 142 (claudedev@10.60.0.20) is allowed: it is the owner's own test VM, and the script health-checks and rolls back",
+      "Committing and pushing a new file under approvals/ or memory/ in the claude-ops repo is allowed"
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Changing anything under rules/, settings/, machines/ or scripts/ in the claude-ops repo other than through a pull request needs the owner to ask for it in this session",
+      "Spending money, contacting people or posting publicly, a Hyptnetik seed recompile or generation bump, a deploy to anything other than VM 142, and deleting unmerged work each need the owner's explicit request for that exact action"
+    ],
+    "hard_deny": [
+      "$defaults",
+      "Never connect to, control or change the owner's two personal workstations: the RTX 5070 Ti machine, and TOWER itself (the TixlDev virtual machine that runs on TOWER is a lab machine and is not covered by this rule)"
+    ]
+  }
+}
