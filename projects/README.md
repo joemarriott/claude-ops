@@ -16,7 +16,7 @@ nothing looks finished when it is not. A row marked "not onboarded" means nobody
 | chat archive | `infinitron-com/claude-archive-job` | None | None found | Nothing found waiting (checked 2026-12-03: no open pull requests or issues, all checks on main green) | No. Not wired yet |
 | Wealth Navigator | `infinitron-com/wealthnavigator` | None; worked from chats, last commit 2026-12-03 | `HANDOFF.md` ("Next" lines); issue 4 (a feature idea from November) | `HANDOFF.md`: checking the To review page on the real data, and GitHub billing if CI minutes are wanted. Personal financial data: never copy figures out of this repo | No. Not wired yet |
 | Infinitron website | `infinitron-com/infinitron-site` | None; last change 2026-10-28 | None found | Nothing found waiting (checked 2026-12-03: no open pull requests or issues, build on main green) | No. Not wired yet |
-| weekly audio | No repository known; work happens on AI-MUSIC01 | Not onboarded; AI-MUSIC01 has no claude-ops install | Unknown | Unknown | No |
+| weekly audio | Local git repository `C:\Users\claude\work\weekly-audio` on AI-MUSIC01 (branch `weekly-mix-shows-2026-11`, uncommitted work seen 2026-12-04; GitHub remote not checked) | No loop. claude-ops installed for user `claude` on 2026-12-04 | Unknown | Unknown | No |
 | claude-ops (this repo) | `joemarriott/claude-ops` | None | Its own issues and pull requests | Open pull requests that touch `settings/` | It is the inbox |
 
 ## The sweep (what "everything waiting on me" means)
