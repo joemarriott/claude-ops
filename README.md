@@ -5,7 +5,7 @@ taught twice and nothing is lost when a machine goes down.
 
 | Folder | What it holds | Who changes it |
 |---|---|---|
-| `rules/` | Standing rules that apply in every project (`standing-rules.md`) | Owner merges (pull request) |
+| `rules/` | Standing rules that apply in every project (`standing-rules.md`) | By pull request; see the merging rule in the standing rules |
 | `approvals/` | The approve-once ledger: one file per thing the owner has approved | Any session, when the owner says it in that session |
 | `machines/` | The compute map: which machine is for what, what is exclusive, what never runs there | Owner merges |
 | `settings/` | The Claude Code user-settings template (auto mode, trusted lab, session-start sync) | Owner merges |
