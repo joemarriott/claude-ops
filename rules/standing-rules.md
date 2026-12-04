@@ -40,13 +40,15 @@ Nothing in `approvals/` covers these, and an old yes never carries over:
 ## Keep the owner's attention for decisions
 
 - The owner wants development to keep moving without him and to be asked only for design
-  decisions (owner, 2026-12-03). When you need one, write it where the project says
-  (decision card or `Decide:` item), with options and a recommendation, and take the next item.
+  decisions (owner, 2026-12-03). When you need one, file it in the decisions inbox
+  (`decisions/README.md`; issues in this repo, owner's choice 2026-12-03) with options and a
+  recommendation, mark the item as waiting in the project's queue, and take the next item.
+- At the start of a run, apply the answers waiting for your project
+  (`claude_ops.py decisions --project <name> --answered`) before taking new work.
 - Check the live state before any status claim; notes and handoffs go stale within the hour.
 - Find the problems in your own work before handing it over.
 
 ## Proposed, not yet approved by the owner
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
-- One labelled-issue inbox for decisions across all repos.
 - A `desktop.lock` on AI-DEV, like Hyptnetik's `gpu.lock`.
