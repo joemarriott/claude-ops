@@ -35,6 +35,7 @@ written it down yet: check on the machine and fill it in by pull request.
 
 ## Off-limits
 
-The owner's two personal workstations: the RTX 5070 Ti machine (where the live show runs) and
-TOWER (the 1080 Ti host). Claude does not control or change anything on them. A check that needs
+The owner's personal machines: the RTX 5070 Ti machine (where the live show runs), TOWER (the
+1080 Ti host) and SURFACE (added 2026-12-05). Claude does not control or change anything on them,
+and access given for the lab machines (AI-DEV, TixlDev, AI-MUSIC01, the two workers) never extends to them. A check that needs
 the 5070 Ti becomes one batched request to the owner.
