@@ -4,8 +4,9 @@
     python ops_machine.py update-prompts [--whatif]   copy each loop's prompts from origin/main of its repo
     python ops_machine.py heartbeat [--print]         post this machine's state to the claude-ops issue "[status] <MACHINE>"
                                                       and each loop's roadmap queue to "[queue] <owner> project <n>"
-    python ops_machine.py supervise                   update-prompts, heartbeat, then ONE Claude run with
-                                                      prompts/supervisor.md, then heartbeat again
+    python ops_machine.py supervise                   update-prompts, heartbeat, a no-model gate (ops requests, newly answered
+                                                      decisions, open PRs, failed loop logs, report due, 6 h heartbeat), then
+                                                      ONE Claude run with prompts/supervisor.md only if the gate opens
 
 Started by the scheduled task ClaudeOps-Supervisor, which the owner registers once per machine.
 Loops are listed in machines/loops.json; only entries for this computer are touched.
@@ -332,6 +333,82 @@ def runs_today(folder, today):
     return len(list(Path(folder).glob("supervisor-%s-*.log" % today)))
 
 
+GATE_HEARTBEAT_HOURS = 6
+REPORT_AFTER = (6, 45)
+
+
+def latest_exit_codes(loops):
+    """{loop name: exit code of its newest log} for logs that end in 'exit code: N'."""
+    found = {}
+    for loop in loops:
+        for prompt in loop.get("prompts", []):
+            logs = Path(prompt["target"]).parent / "logs"
+            files = sorted(logs.glob("*.log"), key=lambda f: f.name) if logs.is_dir() else []
+            files = [f for f in files if not f.name.startswith("music-")]
+            last = (tail(files[-1], 1) or "") if files else ""
+            if last.strip().lower().startswith("exit code:"):
+                found[loop.get("name", "?")] = last.split(":", 1)[1].strip()
+            break
+    return found
+
+
+def gate_reasons(now, ops_open, answered, open_prs, exit_codes, report_today, state):
+    """Reasons a Claude run is worth starting; [] means a quiet cycle. Pure: all inputs are passed in.
+    state: {"answered": [numbers seen at the last Claude run], "last_run": ISO time or ""}."""
+    why = []
+    if ops_open:
+        why.append("%d open ops request(s)" % ops_open)
+    new = sorted(set(answered) - set(state.get("answered", [])))
+    if new:
+        why.append("newly answered decision(s): %s" % ", ".join("#%s" % n for n in new))
+    if open_prs:
+        why.append("%d open pull request(s)" % open_prs)
+    bad = sorted(k for k, v in exit_codes.items() if v != "0")
+    if bad:
+        why.append("loop log with failed exit code: %s" % ", ".join(bad))
+    if (now.hour, now.minute) >= REPORT_AFTER and not report_today:
+        why.append("morning report not written yet")
+    try:
+        last = datetime.datetime.fromisoformat(state.get("last_run") or "")
+    except ValueError:
+        last = None
+    if last is None or (now - last).total_seconds() > GATE_HEARTBEAT_HOURS * 3600:
+        why.append("no Claude run in %d hours (heartbeat)" % GATE_HEARTBEAT_HOURS)
+    return why
+
+
+def gh_json(args):
+    code, out, _ = run(["gh"] + args, timeout=60)
+    if code != 0:
+        return None
+    try:
+        return json.loads(out)
+    except ValueError:
+        return None
+
+
+def gather_gate(loops, now):
+    """Reads the live inputs for gate_reasons. A read that fails counts as 'something to look at'."""
+    slug = claude_ops.repo_slug()
+    ops = gh_json(["issue", "list", "--repo", slug, "--label", "ops", "--state", "open", "--json", "number"])
+    ans = gh_json(["issue", "list", "--repo", slug, "--label", "answered", "--state", "open", "--json", "number"])
+    prs = gh_json(["pr", "list", "--repo", slug, "--state", "open", "--json", "number"])
+    title = "[report] %s" % now.strftime("%Y-%m-%d")
+    rep = gh_json(["issue", "list", "--repo", slug, "--label", "status", "--state", "all", "--search",
+                   title + " in:title", "--json", "title"])
+    if ops is None or ans is None or prs is None or rep is None:
+        return None
+    return dict(ops_open=len(ops), answered=[i["number"] for i in ans], open_prs=len(prs),
+                exit_codes=latest_exit_codes(loops), report_today=any(r["title"] == title for r in rep))
+
+
+def load_gate_state(folder):
+    try:
+        return json.loads((folder / "gate-state.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def cmd_supervise(args):
     folder = state_dir()
     if (folder / "PAUSED").exists():
@@ -413,6 +490,7 @@ def main(argv=None):
     p.add_argument("--model", default="sonnet")
     p.add_argument("--effort", default="medium")
     p.add_argument("--claude", default="claude")
+    p.add_argument("--no-gate", action="store_true", help="start Claude even on a quiet cycle")
     p.set_defaults(func=cmd_supervise)
     args = parser.parse_args(argv)
     return args.func(args)
