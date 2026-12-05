@@ -33,6 +33,33 @@ written it down yet: check on the machine and fill it in by pull request.
 | Catalogue VM (`10.60.0.23`) | Debian, PostgreSQL and the show-catalogue service on port 5080 | Only what `show-catalogue`'s `HANDOFF.md` and `AGENTS.md` allow; the owner approves what is sent to the live catalogue |
 | Media share `ai-nas` (`10.60.0.100`) | The media tree. Address it as `\\10.60.0.100\media` (UNC): `M:` is a drive letter of the owner's interactive logon and a scheduled run may see it as Disconnected (found 2026-12-04, composer worker). The name `ai-nas` does not resolve on every machine. Some files may be cloud-only | Check before you open: opening a cloud-only file downloads it. The share account is the owner's and is never written into a repo |
 
+## Reaching the Windows machines from a cloud chat (checked 2026-12-05)
+
+A cloud chat (claude.ai/code) has no route onto the lab network. The only route that worked is a
+Claude Code session on the machine itself, started through its "bridge" environment. Do these in
+order at the start of a cloud ops chat, so the owner is not asked piecemeal:
+
+1. **Put the chat in Auto mode** (the owner picks it in the app and approves the card on a trusted
+   device). A side chat can only be started in auto if this chat is already in auto; otherwise it
+   starts in default mode and stops at every PowerShell prompt, and nobody is at the machine.
+2. **Find the machine's environment** with `list_environments`: `AI-DEV:...`, `TIXLDEV:...` and
+   `AI-MUSIC01:...` appear once the Claude desktop app is open on them with Remote Control on.
+   The "no-folder" one is the general-purpose entry. The two Linux workers have none: reach them
+   through AI-DEV. The personal machines (5070 Ti, TOWER, SURFACE) are never used.
+3. **Start a session there** with `create_session` (environment_id, a self-contained read-only or
+   scoped prompt, `permission_mode: auto`). The first attempt is refused with an
+   "elevated_session_untrusted_device" error that carries a code; calling
+   `confirm_repository_trust` with that code sends the owner one card, answered once per chat.
+4. **Standing allow on the machine**: a session on a machine uses that machine's own Claude
+   settings. The owner pastes the permission block into `<user>\.claude\settings.json` there (never
+   into `.credentials.json`, the sign-in file), and restarts the app. Sessions never edit their own
+   permission settings.
+5. Read the result with `get_session` and `list_events` (kinds `assistant`, `user`); a session
+   that shows "Waiting on permission" is stuck on a prompt, not slow.
+
+Not found to work from a cloud chat: `list_computer_folders` / `request_computer_folder` (the
+folders showed `not_available`), WinRM or SSH (no route from the cloud).
+
 ## Off-limits
 
 The owner's personal machines: the RTX 5070 Ti machine (where the live show runs), TOWER (the
