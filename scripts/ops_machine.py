@@ -187,6 +187,31 @@ def approved_not_built(path=None):
     return ["### Approved, not built"] + rows + [""] if len(rows) > 2 else []
 
 
+def gpu_waiting(draft_prs, items):
+    """The 'Waiting for a GPU' lines: draft PRs (they wait on a look check or render) and project items whose
+    'waiting on' field names the GPU or the 5070 Ti. Either argument None means that source could not be read."""
+    lines = ["### Waiting for a GPU"]
+    if draft_prs is None and items is None:
+        return lines + ["- count unknown: neither draft pull requests nor the queue could be read on this machine", ""]
+    waits = [f for f in (items or []) if any(k in field(f, "waitingon", "waiting on").lower() for k in ("gpu", "5070"))]
+    drafts = draft_prs or []
+    top = ["#%s %s" % (d.get("number"), str(d.get("title"))[:80]) for d in drafts[:3]] +           [field(w, "title")[:80] for w in waits[:3]]
+    lines.append("- **%d** draft pull requests and **%d** queue items wait on a GPU look check or render%s"
+                 % (len(drafts), len(waits), "" if draft_prs is not None and items is not None else " (one source unreadable)"))
+    lines += ["- top three: " + ("; ".join(top[:3]) if top else "none")]
+    lines += ["- TixlDev idle?: not checked from here (no route to TixlDev; see claude-ops #107)", ""]
+    return lines
+
+
+def draft_prs(repo):
+    code, out, _ = run(["gh", "pr", "list", "--state", "open", "--draft", "--limit", "100",
+                        "--json", "number,title"], cwd=repo, timeout=60)
+    try:
+        return json.loads(out) if code == 0 else None
+    except ValueError:
+        return None
+
+
 def build_report(loops=None, now=None):
     now = now or datetime.datetime.now().astimezone()
     lines = ["Written by `ops_machine.py heartbeat` on %s at %s. Machine-made; replaced on every run."
@@ -204,6 +229,11 @@ def build_report(loops=None, now=None):
         lines += ["### Network drives (as seen by a scheduled run)"] + ["- `%s`" % d for d in drives or ["none"]] + [""]
     for loop in (my_loops() if loops is None else loops):
         lines += loop_report(loop) + [""]
+    for loop in (my_loops() if loops is None else loops):
+        if loop.get("name") == "hyptnetik" and loop.get("repo"):
+            queue = loop.get("queue") or {}
+            lines += gpu_waiting(draft_prs(loop["repo"]), project_items(queue.get("project_owner"), queue.get("project_number"))
+                                 if queue.get("project_number") else None)
     lines += approved_not_built()
     sup = tail(state_dir() / "supervisor-last.txt", 30)
     if sup:
