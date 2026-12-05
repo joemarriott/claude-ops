@@ -81,3 +81,9 @@ permission: anything on the always-ask list still needs its own answered decisio
   job he was to start: look first.
 - Before asking, check that the question is still true (a job that was 45 minutes in may be nine
   hours in). Say what changed in the question; do not rewrite the options.
+- The sweep is not a list (owner, 2026-12-05: "why are you not prompting me?"). When "decisions"
+  finds nothing unanswered in the inbox, the session still sweeps (`projects/README.md`) and puts
+  every item outside the inbox that is a **choice** to him as tap-to-answer questions in the same
+  round, with full links, and writes each answer back where it belongs (a comment on the related
+  issue, or a new `ops` issue for the supervisor). An item that is only his own action (a merge, a
+  paste, a look check) is listed by name with what it needs, once, and is never asked as a question.
