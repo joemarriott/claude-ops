@@ -26,6 +26,8 @@ nothing looks finished when it is not. A row marked "not onboarded" means nobody
    there with no matching inbox issue is reported as "waiting on you, not in the inbox".
 3. Open pull requests only the owner merges (standing rules, "Merging pull requests").
 4. Each "not onboarded" project, by name, as not checked.
+5. Ask, do not only list: every item found in steps 2-3 that is a choice becomes a question in the
+   same "decisions" round (see `decisions/README.md`, "Asking the owner"). A bare list is a gap.
 
 ## Loop prompts stay current on their own
 
