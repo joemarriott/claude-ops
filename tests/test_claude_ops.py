@@ -180,6 +180,11 @@ class InboxHelperTests(unittest.TestCase):
         finally:
             os.environ.pop("CLAUDE_OPS_REPO")
 
+    def test_ideas_without_a_project_label_are_orphans(self):
+        issues = [{"number": 1, "labels": [{"name": "idea"}]},
+                  {"number": 2, "labels": [{"name": "idea"}, {"name": "project:general"}]}]
+        self.assertEqual([i["number"] for i in ops.orphan_ideas(issues)], [1])
+
 
 if __name__ == "__main__":
     unittest.main()

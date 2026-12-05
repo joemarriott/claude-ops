@@ -407,6 +407,13 @@ def cmd_decisions(args):
         if args.full:
             for line in (issue.get("body") or "").splitlines():
                 print("    | " + line)
+    orphans = orphan_ideas(issues)
+    if orphans and not args.project:
+        print("")
+        print("WARNING: %d idea%s with no project label, so no worker will take %s in. Add `project:<name>` "
+              "(file ideas with the `idea` command, not raw gh): %s" % (
+                  len(orphans), "" if len(orphans) == 1 else "s", "it" if len(orphans) == 1 else "them",
+                  ", ".join("#%s" % o.get("number") for o in orphans)))
     return 0
 
 
@@ -480,6 +487,11 @@ def cmd_idea(args):
         return 1
     print("Filed: #%s %s" % (created.get("number"), created.get("html_url", "")))
     return 0
+
+
+def orphan_ideas(issues):
+    """Idea issues with no `project:` label: no project's intake would ever take them."""
+    return [i for i in issues if not any(n.startswith("project:") for n in label_names(i))]
 
 
 def cmd_ideas(args):
