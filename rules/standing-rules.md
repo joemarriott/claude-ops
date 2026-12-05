@@ -170,6 +170,20 @@ there was "a standing rule in claude-ops to offload to Azure when applicable". T
 - If the Offload server is not connected on a machine, do the work in the session, and record
   the gap in that machine's row of `machines/compute-map.md` so it gets wired.
 
+## Keep the work split from while TixlDev was down (owner, 2026-12-04)
+
+His words: "I like how we have reorchestrated things while tixldev was offline, want to continue
+that approach." TixlDev came back the same evening, and he said GPU tasks can run on it again.
+
+- Builds, compile-only builds, unit tests, shader compiles and docs keep running on AI-DEV and the
+  R740 workers, as they did while TixlDev was down. They do not move back to TixlDev, and they never
+  wait for it.
+- TixlDev is for what needs the GPU only (looks, timing, validate and silhouettes), and only under
+  `gpu.lock` around the drawing step.
+- A GPU item that cannot run (TixlDev down again, lock held) blocks that item, not the run: take
+  the next item, as in "A wait blocks one item, not the project".
+- Chats stay on the cloud and the decisions inbox; the loops on AI-DEV do the work.
+
 ## Proposed, not yet approved by the owner
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
