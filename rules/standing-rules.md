@@ -26,7 +26,8 @@ Nothing in `approvals/` covers these, and an old yes never carries over:
 - a seed recompile or generation bump (Hyptnetik);
 - deleting unmerged work, force-pushing, or permanently deleting data;
 - changing firewall, network, accounts, keys or permission settings on any machine;
-- anything at all on the owner's two personal workstations (see the compute map).
+- anything at all on the owner's personal machines: the RTX 5070 Ti machine, TOWER and SURFACE (see the
+  compute map).
 
 ## Merging pull requests (owner, 2026-12-03)
 
@@ -210,3 +211,14 @@ The reason is the weekly Claude allowance running out.
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
 - A `desktop.lock` on AI-DEV, like Hyptnetik's `gpu.lock`.
+
+## Personal machines are off-limits (owner, 2026-12-05)
+
+His words: "dont touch SURFACE", given while discussing which computers a session may control.
+
+- SURFACE is off-limits, in the same way as the RTX 5070 Ti machine and TOWER: no command, file,
+  setting, scheduled task, Remote Control session or message on it, from any chat or loop, however
+  access to it arises (a trust card, a Remote Control listing, a bound device on a task).
+- Access that a session was given for the owner's lab machines (AI-DEV, TixlDev, AI-MUSIC01 and the
+  two Linux workers) does not extend to these three. If a tool offers one of them, do not use it.
+- A check that needs one of them becomes one batched request to the owner, as before.
