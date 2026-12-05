@@ -174,13 +174,25 @@ there was "a standing rule in claude-ops to offload to Azure when applicable". T
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
 - A `desktop.lock` on AI-DEV, like Hyptnetik's `gpu.lock`.
-- Smaller model by default for unattended work (owner asked for this as a proposal, 2026-12-04,
-  to stop running out of the weekly Claude allowance): routine queue work (builds, test runs,
-  status checks, imports, docs rows) runs on a smaller model; step up to a larger one only for
-  design, hard debugging or a failed first attempt, under the existing bigger-model approval.
-  To settle before approval: which model each loop names, and where that is set.
-- Skip empty check-ins (owner asked for this as a proposal, 2026-12-04): a loop or the
-  supervisor first runs a script check with no model (new commits, queue rows, inbox answers,
-  feedback files, a failed job); a Claude session starts only when the check finds something.
-  To settle before approval: the check for each loop in `machines/loops.json`, and how the
-  morning report is still written on a quiet night.
+
+## Smaller model, and no empty check-ins (owner, 2026-12-04)
+
+Proposed to him in claude-ops #80; his answer on 2026-12-04 19:03 was "A: Approve both (Recommended)".
+The reason is the weekly Claude allowance running out.
+
+- **Smaller model by default for unattended work.** Routine queue work (builds, test runs, status
+  checks, imports, docs rows) runs on a smaller model. Workers keep Sonnet as the floor, since
+  Haiku fails on build and PR work. The supervisor and the morning report use Haiku/low on quiet
+  cycles and Sonnet only when they must act. A step up to Opus or Fable (design, hard debugging,
+  a failed first attempt) stays under the existing bigger-model approval. The model is set in each
+  runner's -Model argument or scheduled-task line and recorded in machines/loops.json.
+- **Skip empty check-ins.** Each loop first runs a script check with no model. A Claude session
+  starts only when the check finds something: new commits or PR changes, a takeable queue row, an
+  answered inbox issue for the project, feedback files, or a failed last log. On a quiet night the
+  script itself writes [report] <date> from the same counts and says nothing changed.
+- Until a loop's gate is merged and proven, that loop keeps running on its current schedule.
+
+## Proposed, not yet approved by the owner
+
+- Chats do intake and decisions only; work goes to the project queue, not to side chats.
+- A `desktop.lock` on AI-DEV, like Hyptnetik's `gpu.lock`.
