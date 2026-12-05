@@ -134,6 +134,8 @@ class MachineTests(unittest.TestCase):
         self.assertIn("**2** draft pull requests and **1** queue items", text)
         self.assertIn("#1 Look A; #2 Look B; Render X", text)
         self.assertIn("count unknown", chr(10).join(om.gpu_waiting(None, None)))
+        self.assertIn("TixlDev idle?: idle (x)", chr(10).join(om.gpu_waiting([], [], "idle (x)")))
+        self.assertIn("probe could not run", chr(10).join(om.gpu_waiting([], [])))
 
     def test_queue_report_counts_takeable_and_waiting_items(self):
         items = [
