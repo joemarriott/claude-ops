@@ -171,5 +171,25 @@ class MachineTests(unittest.TestCase):
         self.assertEqual(om.latest_exit_codes(self.loops[:1]), {"alpha": "0"})
 
 
+class ApprovedNotBuiltTests(unittest.TestCase):
+    def test_rows_are_shown(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "a.md"
+            f.write_text("# x\n\n| Move | Waits on |\n|---|---|\n| F | owner |\n", encoding="utf-8")
+            out = om.approved_not_built(f)
+        self.assertEqual(out[0], "### Approved, not built")
+        self.assertIn("| F | owner |", out)
+
+    def test_header_only_or_missing_is_empty(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "a.md"
+            f.write_text("| Move |\n|---|\n", encoding="utf-8")
+            self.assertEqual(om.approved_not_built(f), [])
+            self.assertEqual(om.approved_not_built(Path(d) / "none.md"), [])
+
+    def test_repo_file_has_rows(self):
+        self.assertGreater(len(om.approved_not_built()), 3)
+
+
 if __name__ == "__main__":
     unittest.main()
