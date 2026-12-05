@@ -181,7 +181,7 @@ A long-running chat re-reads its whole history on every turn, so size is what co
 - Bulk reading and anything repeatable goes to a machine loop or to Offload, not to this chat. Small
   Azure jobs run without asking (rule above); say what ran in one line.
 - When the chat has been compacted or has run for many hours, say so and offer a fresh chat started
-  from `docs/chat-handoff.md` (or the equivalent handoff text) rather than carrying on.
+  from a short handoff summary written for it, rather than carrying on.
 - Tool-permission prompts for Offload are the owner's connector settings, not a rule here: when a
   prompt appears for a call the rules already allow, say so once and name the setting; never ask him
   to approve the same kind of call twice.
