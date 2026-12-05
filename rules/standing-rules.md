@@ -208,6 +208,22 @@ His words: "I want one chat that coordinates everything." He talks to the cloud 
 - The supervisor on AI-DEV starts and checks work on every machine. The cloud chat shows him the
   result in "status" and "decisions", checked live.
 
+## Do not keep the owner waiting (owner, 2026-12-05)
+
+His words: "I really dislike being kept waiting, or doing things that you can do yourself." Seen
+twice on 2026-12-05: after he saved a credential I said the supervisor would pick it up "within
+15 minutes", when he could start the scheduled task at once; and a request to verify a machine
+sat because nobody asked him for the access it needed.
+
+- If a step can be done now, do it now. If only the owner can do it, say so in the first line, with
+  the exact command or click, and ask for it at once.
+- Never say "it will pick it up on the next run" when a task can be started by hand. Give the one
+  line that starts it (for example `Start-ScheduledTask -TaskName ClaudeOps-Supervisor`) every
+  time, not only the first.
+- Before telling him to wait, check whether he can start the work now or whether a quick check
+  would show it is not waiting at all.
+- Do not hand him a step that Claude can do with a tool it already has.
+
 ## Proposed, not yet approved by the owner
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
