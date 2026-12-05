@@ -127,6 +127,14 @@ class MachineTests(unittest.TestCase):
         self.assertIn("another supervisor run", out.getvalue())
         self.assertTrue((folder / "supervisor.lock").exists())
 
+    def test_gpu_waiting_counts_drafts_and_gpu_items(self):
+        drafts = [{"number": 1, "title": "Look A"}, {"number": 2, "title": "Look B"}]
+        items = [{"title": "Render X", "waiting On": "5070 Ti check"}, {"title": "Other", "waiting On": "Decision"}]
+        text = chr(10).join(om.gpu_waiting(drafts, items))
+        self.assertIn("**2** draft pull requests and **1** queue items", text)
+        self.assertIn("#1 Look A; #2 Look B; Render X", text)
+        self.assertIn("count unknown", chr(10).join(om.gpu_waiting(None, None)))
+
     def test_queue_report_counts_takeable_and_waiting_items(self):
         items = [
             {"title": "Kick patch", "status": "Todo", "release": "Gen 6", "gen 6 phase": "2", "rank": 5, "area": "Show"},
