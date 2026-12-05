@@ -220,6 +220,28 @@ def draft_prs(repo):
         return None
 
 
+WORKERS = (("ai-hypt-c1", "10.60.0.21"), ("ai-hypt-c2", "10.60.0.22"))
+WORKER_PROBE = "uptime -p; nproc; ps -eo etime,pcpu,comm --sort=-pcpu | head -4"
+
+
+def workers_state(workers=WORKERS):
+    """Read-only look at the Linux compile workers over SSH (key login as the user the loops use): uptime and the
+    busiest processes by name only (never arguments, which could carry a token). A worker that cannot be reached
+    says so; that is itself a finding."""
+    lines = ["### Compile workers"]
+    for name, host in workers:
+        code, out, err = run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChecking=accept-new",
+                              "hypt@" + host, WORKER_PROBE], timeout=40)
+        if code != 0:
+            reason = ((err or out or "").strip().splitlines() or ["no output"])[-1][:120]
+            lines.append("- `%s` (%s): **not reachable from here**: %s" % (name, host, reason))
+            continue
+        body = [l.strip() for l in (out or "").strip().splitlines() if l.strip()]
+        lines.append("- `%s` (%s): %s" % (name, host, " | ".join(body[:2]) or "no output"))
+        lines += ["  - busiest: " + "; ".join(" ".join(l.split()[:3]) for l in body[3:6]) if len(body) > 3 else "  - busiest: unknown"]
+    return lines + [""]
+
+
 def build_report(loops=None, now=None):
     now = now or datetime.datetime.now().astimezone()
     lines = ["Written by `ops_machine.py heartbeat` on %s at %s. Machine-made; replaced on every run."
@@ -242,6 +264,7 @@ def build_report(loops=None, now=None):
             queue = loop.get("queue") or {}
             lines += gpu_waiting(draft_prs(loop["repo"]), project_items(queue.get("project_owner"), queue.get("project_number"))
                                  if queue.get("project_number") else None, tixldev_state())
+    lines += workers_state()
     lines += approved_not_built()
     sup = tail(state_dir() / "supervisor-last.txt", 30)
     if sup:

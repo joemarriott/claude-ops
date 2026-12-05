@@ -203,3 +203,26 @@ class ApprovedNotBuiltTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WorkersStateTest(unittest.TestCase):
+    def test_reports_busy_worker_and_unreachable_worker(self):
+        calls = []
+
+        def fake(args, cwd=None, timeout=120, stdin=None):
+            calls.append(args)
+            if "10.60.0.21" in args[-2]:
+                return 0, "up 3 days\n64\n ELAPSED %CPU COMMAND\n 12:01 6300 dotnet\n 00:10 1.0 sshd\n", ""
+            return 255, "", "ssh: connect to host 10.60.0.22 port 22: Connection timed out\n"
+
+        real = om.run
+        om.run = fake
+        try:
+            text = "\n".join(om.workers_state())
+        finally:
+            om.run = real
+        self.assertIn("ai-hypt-c1", text)
+        self.assertIn("dotnet", text)
+        self.assertIn("not reachable from here", text)
+        self.assertTrue(all("BatchMode=yes" in c for c in calls))
+
