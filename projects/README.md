@@ -5,6 +5,12 @@ Every project the owner has, and how its work reaches him. A session answering "
 nothing looks finished when it is not. A row marked "not onboarded" means nobody has looked at it;
 "not wired yet" means it was looked at on the date given but files nothing to the inbox on its own.
 
+**Status always includes a "Waiting for a GPU" line** (owner, 2026-12-05: "why do I even have to
+ask you that?"). Count the open work that needs the GPU on TixlDev (Hyptnetik draft PRs needing a
+render or look check, queue rows "waits on 5070 Ti check", renders), say how many, name the
+top three, and say whether TixlDev is idle. Never wait to be asked. If the count cannot be
+checked, say so on that line.
+
 | Project (names he uses) | Repository | Unattended loop | Queue | Where owner-waiting work is written | Files to the inbox? |
 |---|---|---|---|---|---|
 | hyptnetik | `HyptNetik/hyptnetik` | AI-DEV, hourly (`C:\HyptAutopilot`; checkout `C:\ClaudeWork\projects\hyptnetik\gen6`). GPU work waits for TixlDev | Roadmap project `HyptNetik/projects/2` | Draft PRs waiting on look checks; old `Decide <n>` items on the roadmap | Yes: decisions, look-check requests, ideas |
