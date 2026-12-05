@@ -187,7 +187,15 @@ def approved_not_built(path=None):
     return ["### Approved, not built"] + rows + [""] if len(rows) > 2 else []
 
 
-def gpu_waiting(draft_prs, items):
+def tixldev_state():
+    """One line from Get-TixlDevState.ps1 (WinRM read-only probe), or None when it cannot run."""
+    script = Path(__file__).with_name("Get-TixlDevState.ps1")
+    code, out, err = run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)], timeout=90)
+    line = (out or "").strip().splitlines()
+    return line[-1] if code == 0 and line else None
+
+
+def gpu_waiting(draft_prs, items, tixldev=None):
     """The 'Waiting for a GPU' lines: draft PRs (they wait on a look check or render) and project items whose
     'waiting on' field names the GPU or the 5070 Ti. Either argument None means that source could not be read."""
     lines = ["### Waiting for a GPU"]
@@ -199,7 +207,7 @@ def gpu_waiting(draft_prs, items):
     lines.append("- **%d** draft pull requests and **%d** queue items wait on a GPU look check or render%s"
                  % (len(drafts), len(waits), "" if draft_prs is not None and items is not None else " (one source unreadable)"))
     lines += ["- top three: " + ("; ".join(top[:3]) if top else "none")]
-    lines += ["- TixlDev idle?: not checked from here (no route to TixlDev; see claude-ops #107)", ""]
+    lines += ["- TixlDev idle?: " + (tixldev or "not checked from here (probe could not run; see claude-ops #107)"), ""]
     return lines
 
 
@@ -233,7 +241,7 @@ def build_report(loops=None, now=None):
         if loop.get("name") == "hyptnetik" and loop.get("repo"):
             queue = loop.get("queue") or {}
             lines += gpu_waiting(draft_prs(loop["repo"]), project_items(queue.get("project_owner"), queue.get("project_number"))
-                                 if queue.get("project_number") else None)
+                                 if queue.get("project_number") else None, tixldev_state())
     lines += approved_not_built()
     sup = tail(state_dir() / "supervisor-last.txt", 30)
     if sup:
