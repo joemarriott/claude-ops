@@ -185,6 +185,19 @@ that approach." TixlDev came back the same evening, and he said GPU tasks can ru
   the next item, as in "A wait blocks one item, not the project".
 - Chats stay on the cloud and the decisions inbox; the loops on AI-DEV do the work.
 
+## A machine coming back gets its work in the same hour (owner, 2026-12-05)
+
+His words: "why are you not getting GPU tasks working on tixldev". TixlDev returned on 2026-12-04
+at 21:33 and nothing ran on it for hours: the first request told the supervisor to verify it before
+queueing GPU work, but AI-DEV had no way in, and nobody asked for one until later.
+
+- When the owner says a machine is back, the same turn files ONE `ops` request that (1) tests the
+  access path from AI-DEV, (2) names the access the owner must give if the test fails and asks for
+  it at once as an inbox decision, and (3) lists the work that waits for that machine and queues it
+  behind the test. Never gate queueing on a check that cannot run yet.
+- The status line "Waiting for a GPU" (or the machine's equivalent) says whether the machine is idle,
+  so an idle machine with a backlog is visible without being asked.
+
 ## Proposed, not yet approved by the owner
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
