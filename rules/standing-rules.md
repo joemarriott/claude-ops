@@ -198,6 +198,16 @@ queueing GPU work, but AI-DEV had no way in, and nobody asked for one until late
 - The status line "Waiting for a GPU" (or the machine's equivalent) says whether the machine is idle,
   so an idle machine with a backlog is visible without being asked.
 
+## One chat for the owner (owner, 2026-12-05)
+
+His words: "I want one chat that coordinates everything." He talks to the cloud chat only.
+
+- Never tell him to open or type into a session on another machine. If a machine cannot be reached,
+  file an `ops` request for the AI-DEV supervisor and, if access is the blocker, ask for exactly
+  that access as an inbox decision.
+- The supervisor on AI-DEV starts and checks work on every machine. The cloud chat shows him the
+  result in "status" and "decisions", checked live.
+
 ## Proposed, not yet approved by the owner
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
