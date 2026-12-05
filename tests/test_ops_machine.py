@@ -201,6 +201,32 @@ class ApprovedNotBuiltTests(unittest.TestCase):
         self.assertGreater(len(om.approved_not_built()), 3)
 
 
+    def test_overnight_tally_counts_logs_in_window(self):
+        import datetime as dt
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name) / "loopdir"
+        (root / "logs").mkdir(parents=True)
+        target = root / "Worker.prompt.md"
+        target.write_text("x", encoding="utf-8")
+        now = dt.datetime(2026, 12, 5, 9, 0).astimezone()
+        def mk(name, hour, day, last):
+            f = root / "logs" / name
+            f.write_text("start" + chr(10) + last + chr(10), encoding="utf-8")
+            t = dt.datetime(2026, 12, day, hour, 0).timestamp()
+            os.utime(f, (t, t))
+        mk("a.log", 23, 4, "exit code: 0")
+        mk("b.log", 3, 5, "exit code: 1")
+        mk("c.log", 12, 4, "exit code: 0")   # outside the window
+        loop = {"name": "t", "repo": str(root), "prompts": [{"source": "x", "target": str(target)}]}
+        real = om.prompt_states
+        om.prompt_states = lambda lp, fetch=True: [(str(target), "current", "")]
+        try:
+            text = chr(10).join(om.overnight_tally([loop], now))
+        finally:
+            om.prompt_states = real
+        self.assertIn("| t | 2 | 1 | 1 |", text)
+
 if __name__ == "__main__":
     unittest.main()
 
