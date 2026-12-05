@@ -155,9 +155,18 @@ there was "a standing rule in claude-ops to offload to Azure when applicable". T
 - Keep in the session anything that needs judgment, careful reasoning, code, or the final wording
   the owner will send. Read the job summary and spot-check one or two results before relying on
   them.
-- The server asks for the owner's approval of provider, item count and estimated cost before
-  each job. That still holds. A job an unattended session wants to run goes to the decisions
-  inbox like any other question, and the session carries on with other work meanwhile.
+- **Small Azure jobs run without asking (owner, 2026-12-04).** Asked what limit should let
+  unattended sessions offload, he chose "500k / $2 per job". A job runs without his approval when
+  all of these hold: the provider is Azure; it is sent as confidential; the prepare step
+  estimates at most 500,000 tokens and US$2; and the day's unasked jobs so far, plus this one,
+  stay within 2,500,000 tokens and US$5. Say in your summary what ran: provider, item count,
+  tokens.
+- Anything else still waits for him, as the server's instructions say: a job over either limit,
+  any Gemini job, any Claude-provider job. An unattended session files it in the decisions inbox
+  and carries on with other work meanwhile.
+- Until the Offload server's own instructions carry the same limit, they still tell a session to
+  wait for approval on every job. Where they differ from this rule on small Azure jobs, this
+  rule is the owner's later word.
 - If the Offload server is not connected on a machine, do the work in the session, and record
   the gap in that machine's row of `machines/compute-map.md` so it gets wired.
 
@@ -165,3 +174,13 @@ there was "a standing rule in claude-ops to offload to Azure when applicable". T
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
 - A `desktop.lock` on AI-DEV, like Hyptnetik's `gpu.lock`.
+- Smaller model by default for unattended work (owner asked for this as a proposal, 2026-12-04,
+  to stop running out of the weekly Claude allowance): routine queue work (builds, test runs,
+  status checks, imports, docs rows) runs on a smaller model; step up to a larger one only for
+  design, hard debugging or a failed first attempt, under the existing bigger-model approval.
+  To settle before approval: which model each loop names, and where that is set.
+- Skip empty check-ins (owner asked for this as a proposal, 2026-12-04): a loop or the
+  supervisor first runs a script check with no model (new commits, queue rows, inbox answers,
+  feedback files, a failed job); a Claude session starts only when the check finds something.
+  To settle before approval: the check for each loop in `machines/loops.json`, and how the
+  morning report is still written on a quiet night.
