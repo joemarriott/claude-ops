@@ -145,6 +145,31 @@ class MachineTests(unittest.TestCase):
         self.assertNotIn("Old thing", body)
         self.assertIn("could not be read", om.queue_report("HyptNetik", 2, None))
 
+    def test_gate_is_quiet_only_when_nothing_changed(self):
+        import datetime
+        now = datetime.datetime(2026, 12, 4, 12, 0).astimezone()
+        state = {"answered": [47, 49], "last_run": (now - datetime.timedelta(hours=1)).isoformat()}
+        quiet = dict(ops_open=0, answered=[47, 49], open_prs=0, exit_codes={"a": "0"}, report_today=True)
+        self.assertEqual(om.gate_reasons(now, state=state, **quiet), [])
+        for change, text in (({"ops_open": 1}, "ops"), ({"answered": [47, 49, 80]}, "#80"),
+                             ({"open_prs": 2}, "pull request"), ({"exit_codes": {"a": "1"}}, "failed")):
+            why = om.gate_reasons(now, state=state, **dict(quiet, **change))
+            self.assertTrue(any(text in w for w in why), (change, why))
+        early = now.replace(hour=5)
+        self.assertEqual(om.gate_reasons(early, state=state, **dict(quiet, report_today=False)), [])
+        self.assertTrue(om.gate_reasons(now, state=state, **dict(quiet, report_today=False)))
+        old = dict(state, last_run=(now - datetime.timedelta(hours=7)).isoformat())
+        self.assertTrue(any("heartbeat" in w for w in om.gate_reasons(now, state=old, **quiet)))
+        self.assertTrue(om.gate_reasons(now, state={}, **quiet))
+
+    def test_latest_exit_codes_reads_newest_log(self):
+        logs = self.loopdir / "logs"
+        logs.mkdir()
+        (logs / "Worker-1.log").write_text("x\nexit code: 1\n", encoding="utf-8")
+        (logs / "Worker-2.log").write_text("x\nexit code: 0\n", encoding="utf-8")
+        (logs / "music-import.log").write_text("running\n", encoding="utf-8")
+        self.assertEqual(om.latest_exit_codes(self.loops[:1]), {"alpha": "0"})
+
 
 if __name__ == "__main__":
     unittest.main()
