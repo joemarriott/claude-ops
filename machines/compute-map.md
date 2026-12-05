@@ -70,6 +70,7 @@ folders showed `not_available`), WinRM or SSH (no route from the cloud).
 - Headless Claude Code there: `Invoke-Command -ComputerName 10.60.0.144 -Credential $c -ScriptBlock { Set-Location C:\HyptWT; claude -p "<prompt>" }`.
   Hold `C:\HyptWT\gpu.lock` only around the drawing step. If the `/login` there expires, say so in `[status]`.
 - Stills come back with `Copy-Item -FromSession`. The firewall on TixlDev is off (owner, 2026-12-05).
+- GitHub on TixlDev: `gh` must be signed in as the `claude-hyptnetik` account (fine-grained PAT held by the owner, never stored in the repo or chat) with `gh auth setup-git`, or headless looks cannot push or comment. A restore from backup wipes it (it did on 2026-12-04, #129). Re-sign with `"<PAT>" | gh auth login -h github.com --with-token; gh auth setup-git`, run by the owner on TixlDev. Keep "GitHub CLI signed in" on the base-image checklist and check `gh auth status` after every restore.
 
 ## Off-limits
 
