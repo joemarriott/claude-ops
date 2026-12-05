@@ -63,7 +63,7 @@ folders showed `not_available`), WinRM or SSH (no route from the cloud).
 ## Starting work on TixlDev from AI-DEV (proven 2026-12-05, #107)
 
 - Route: WinRM to `10.60.0.144` as `TixlDev\claude`, from AI-DEV as `claudeadmin`. The sign-in is the DPAPI file
-  `C:\ClaudeOps\secrets	ixldev-claude.xml` (only `claudeadmin` on AI-DEV can read it; never print or copy it).
+  `C:\ClaudeOps\secrets\tixldev-claude.xml` (only `claudeadmin` on AI-DEV can read it; never print or copy it).
   `Import-Clixml` it and pass it as `-Credential`.
 - Read-only state probe: `scripts/Get-TixlDevState.ps1` (gpu.lock, GPU utilisation). The machine report's
   "TixlDev idle?" line uses it.
