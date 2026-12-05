@@ -249,10 +249,13 @@ def gpu_waiting(draft_prs, items, tixldev=None):
 
 
 def draft_prs(repo):
-    code, out, _ = run(["gh", "pr", "list", "--state", "open", "--draft", "--limit", "100",
-                        "--json", "number,title"], cwd=repo, timeout=60)
+    """Open draft pull requests via REST (`gh pr list` uses GraphQL, whose hourly limit the loops exhaust)."""
+    code, out, _ = run(["gh", "api", "repos/{owner}/{repo}/pulls?state=open&per_page=100", "--paginate",
+                        "--jq", ".[] | select(.draft) | {number, title}"], cwd=repo, timeout=60)
+    if code != 0:
+        return None
     try:
-        return json.loads(out) if code == 0 else None
+        return [json.loads(l) for l in out.splitlines() if l.strip()]
     except ValueError:
         return None
 

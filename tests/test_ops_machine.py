@@ -127,6 +127,21 @@ class MachineTests(unittest.TestCase):
         self.assertIn("another supervisor run", out.getvalue())
         self.assertTrue((folder / "supervisor.lock").exists())
 
+    def test_draft_prs_reads_rest_lines(self):
+        calls = []
+        def fake(cmd, **kw):
+            calls.append(cmd)
+            return 0, '{"number":1,"title":"a"}' + chr(10) + '{"number":2,"title":"b"}' + chr(10), ""
+        old = om.run
+        om.run = fake
+        try:
+            self.assertEqual([d["number"] for d in om.draft_prs("x")], [1, 2])
+            self.assertEqual(calls[0][1], "api")
+            om.run = lambda cmd, **kw: (1, "", "rate limit")
+            self.assertIsNone(om.draft_prs("x"))
+        finally:
+            om.run = old
+
     def test_gpu_waiting_counts_drafts_and_gpu_items(self):
         drafts = [{"number": 1, "title": "Look A"}, {"number": 2, "title": "Look B"}]
         items = [{"title": "Render X", "waiting On": "5070 Ti check"}, {"title": "Other", "waiting On": "Decision"}]
