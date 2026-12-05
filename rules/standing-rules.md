@@ -244,6 +244,21 @@ commands that a machine with access could have run and read for him.
   supervisor reads, so he runs one line at most.
 - The cloud chat cannot reach the lab machines: say so up front, and route through the supervisor.
 
+## Check the facts under a decision before asking (owner, 2026-12-05)
+
+His words: "dont make same mistake in future." A decision card for composer #123 recommended importing
+votes from a Cloudflare vote Worker that was never deployed; it said "whether the Worker is deployed
+is not checked", and the card still went to him.
+
+- Before filing or asking a decision, check that what an option depends on exists: a deployed Worker or
+  service (use the Cloudflare tools or the machine itself), a file, a token, a PR still open, a
+  machine reachable. "Not checked" in a card's own text means the card is not ready.
+- If a fact cannot be checked from here, say so in the card and make "check it" a step that Claude or
+  the supervisor does first, not something he finds out after answering.
+- If an answer turns out to rest on a false fact, correct the issue in the same turn: say what was
+  wrong, mark the answer superseded, and ask again with the right options.
+- Applies to every project and to cards filed by workers, the supervisor and the cloud chat.
+
 ## Proposed, not yet approved by the owner
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
