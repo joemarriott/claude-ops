@@ -87,3 +87,7 @@ permission: anything on the always-ask list still needs its own answered decisio
   round, with full links, and writes each answer back where it belongs (a comment on the related
   issue, or a new `ops` issue for the supervisor). An item that is only his own action (a merge, a
   paste, a look check) is listed by name with what it needs, once, and is never asked as a question.
+- A move approved as "spec only" or "the owner does it" gets a row in `machines/approved-not-built.md`
+  the moment it is approved, with who takes the next step and the minutes. The machine report and
+  the morning `[report]` show that table as "Approved, not built"; delete the row when the move is
+  built (owner, 2026-12-05, claude-ops #96: a move waited with nobody assigned and no status line).

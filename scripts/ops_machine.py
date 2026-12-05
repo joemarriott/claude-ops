@@ -177,6 +177,16 @@ def loop_report(loop):
     return lines
 
 
+def approved_not_built(path=None):
+    """Lines of the 'Approved, not built' table from machines/approved-not-built.md (empty if none)."""
+    path = Path(path) if path else Path(__file__).resolve().parent.parent / "machines" / "approved-not-built.md"
+    try:
+        rows = [l.rstrip() for l in path.read_text(encoding="utf-8").splitlines() if l.startswith("|")]
+    except OSError:
+        return []
+    return ["### Approved, not built"] + rows + [""] if len(rows) > 2 else []
+
+
 def build_report(loops=None, now=None):
     now = now or datetime.datetime.now().astimezone()
     lines = ["Written by `ops_machine.py heartbeat` on %s at %s. Machine-made; replaced on every run."
@@ -194,6 +204,7 @@ def build_report(loops=None, now=None):
         lines += ["### Network drives (as seen by a scheduled run)"] + ["- `%s`" % d for d in drives or ["none"]] + [""]
     for loop in (my_loops() if loops is None else loops):
         lines += loop_report(loop) + [""]
+    lines += approved_not_built()
     sup = tail(state_dir() / "supervisor-last.txt", 30)
     if sup:
         lines += ["### Last supervisor run", "```", sup[:4000], "```"]
