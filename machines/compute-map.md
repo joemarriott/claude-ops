@@ -60,6 +60,17 @@ order at the start of a cloud ops chat, so the owner is not asked piecemeal:
 Not found to work from a cloud chat: `list_computer_folders` / `request_computer_folder` (the
 folders showed `not_available`), WinRM or SSH (no route from the cloud).
 
+## Starting work on TixlDev from AI-DEV (proven 2026-12-05, #107)
+
+- Route: WinRM to `10.60.0.144` as `TixlDev\claude`, from AI-DEV as `claudeadmin`. The sign-in is the DPAPI file
+  `C:\ClaudeOps\secrets	ixldev-claude.xml` (only `claudeadmin` on AI-DEV can read it; never print or copy it).
+  `Import-Clixml` it and pass it as `-Credential`.
+- Read-only state probe: `scripts/Get-TixlDevState.ps1` (gpu.lock, GPU utilisation). The machine report's
+  "TixlDev idle?" line uses it.
+- Headless Claude Code there: `Invoke-Command -ComputerName 10.60.0.144 -Credential $c -ScriptBlock { Set-Location C:\HyptWT; claude -p "<prompt>" }`.
+  Hold `C:\HyptWT\gpu.lock` only around the drawing step. If the `/login` there expires, say so in `[status]`.
+- Stills come back with `Copy-Item -FromSession`. The firewall on TixlDev is off (owner, 2026-12-05).
+
 ## Off-limits
 
 The owner's personal machines: the RTX 5070 Ti machine (where the live show runs), TOWER (the
