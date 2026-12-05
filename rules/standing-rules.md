@@ -171,6 +171,21 @@ there was "a standing rule in claude-ops to offload to Azure when applicable". T
 - If the Offload server is not connected on a machine, do the work in the session, and record
   the gap in that machine's row of `machines/compute-map.md` so it gets wired.
 
+## Keep the owner's chat lean (owner concern, 2026-12-05)
+
+A long-running chat re-reads its whole history on every turn, so size is what costs credits.
+
+- The owner's chat is intake and decisions. Routine reading (heartbeat, PR lists, issue bodies) is
+  filtered at the source: `gh api ... --jq` with the few fields needed, `head`, never a full dump.
+  Never print a 20k-character tool result when a line answers.
+- Bulk reading and anything repeatable goes to a machine loop or to Offload, not to this chat. Small
+  Azure jobs run without asking (rule above); say what ran in one line.
+- When the chat has been compacted or has run for many hours, say so and offer a fresh chat started
+  from `docs/chat-handoff.md` (or the equivalent handoff text) rather than carrying on.
+- Tool-permission prompts for Offload are the owner's connector settings, not a rule here: when a
+  prompt appears for a call the rules already allow, say so once and name the setting; never ask him
+  to approve the same kind of call twice.
+
 ## Keep the work split from while TixlDev was down (owner, 2026-12-04)
 
 His words: "I like how we have reorchestrated things while tixldev was offline, want to continue
