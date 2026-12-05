@@ -10,7 +10,7 @@
       "Trusted internal domains: the owner's lab networks 10.60.0.0/24 (AI VLAN) and 10.62.0.0/24 (client test zone)",
       "Key internal services: AI-DEV at 10.60.0.25 (Windows job host), the Debian compile workers ai-hypt-c1 and ai-hypt-c2, the ai-gateway test appliance VM 142 at 10.60.0.20 and its client VM 143 at 10.62.0.10",
       "Host containment: a lab VM the owner set up for Claude to work on unattended, with open internet",
-      "Sensitive remote targets: any customer environment; the owner's two personal workstations (the RTX 5070 Ti machine and TOWER); the pfSense firewalls and the Proxmox hosts"
+      "Sensitive remote targets: any customer environment; the owner's personal machines (the RTX 5070 Ti machine, TOWER and SURFACE); the pfSense firewalls and the Proxmox hosts"
     ],
     "allow": [
       "$defaults",
@@ -28,7 +28,7 @@
     ],
     "hard_deny": [
       "$defaults",
-      "Never connect to, control or change the owner's two personal workstations: the RTX 5070 Ti machine, and TOWER itself (the TixlDev virtual machine that runs on TOWER is a lab machine and is not covered by this rule)"
+      "Never connect to, control or change the owner's personal machines: the RTX 5070 Ti machine, TOWER itself and SURFACE (the TixlDev virtual machine that runs on TOWER is a lab machine and is not covered by this rule)"
     ]
   }
 }
