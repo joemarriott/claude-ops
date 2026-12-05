@@ -177,6 +177,43 @@ def loop_report(loop):
     return lines
 
 
+def overnight_tally(loops, now=None):
+    """Per loop: runs started in the last 22:00-08:00 window and how each ended, counted from log files (#99)."""
+    now = now or datetime.datetime.now().astimezone()
+    end = now.replace(hour=8, minute=0, second=0, microsecond=0)
+    if now < end:
+        end -= datetime.timedelta(days=1)
+    start = end - datetime.timedelta(hours=10)
+    rows = []
+    for loop in loops:
+        folder = None
+        for target, _state, _detail in prompt_states(loop, fetch=False):
+            folder = Path(target).parent
+            break
+        logs = (folder / "logs") if folder else None
+        if not logs or not logs.is_dir():
+            continue
+        runs = ok = bad = 0
+        for log in logs.glob("*.log"):
+            when = datetime.datetime.fromtimestamp(log.stat().st_mtime).astimezone()
+            if not start <= when < end:
+                continue
+            last = (tail(log, 1) or "").strip().lower()
+            if not last.startswith("exit code"):
+                continue
+            runs += 1
+            if last.endswith(": 0"):
+                ok += 1
+            else:
+                bad += 1
+        rows.append("| %s | %d | %d | %d |" % (loop.get("name", "?"), runs, ok, bad))
+    if not rows:
+        return []
+    return ["### Overnight (%s 22:00 to %s 08:00), from log files" % (start.strftime("%m-%d"), end.strftime("%m-%d")),
+            "| Loop | Runs finished | Exit 0 | Failed |", "|---|---|---|---|"] + rows + [
+            "Skip reasons and items done are in each loop's state entries above.", ""]
+
+
 def approved_not_built(path=None):
     """Lines of the 'Approved, not built' table from machines/approved-not-built.md (empty if none)."""
     path = Path(path) if path else Path(__file__).resolve().parent.parent / "machines" / "approved-not-built.md"
@@ -264,6 +301,7 @@ def build_report(loops=None, now=None):
             queue = loop.get("queue") or {}
             lines += gpu_waiting(draft_prs(loop["repo"]), project_items(queue.get("project_owner"), queue.get("project_number"))
                                  if queue.get("project_number") else None, tixldev_state())
+    lines += overnight_tally(my_loops() if loops is None else loops, now)
     lines += workers_state()
     lines += approved_not_built()
     sup = tail(state_dir() / "supervisor-last.txt", 30)
