@@ -226,6 +226,23 @@ sat because nobody asked him for the access it needed.
 - Put the ONE action he must take first, as the first line, with the link or command. Reasons, history and apologies come after it, and never replace it (owner, 2026-12-05: "dont bury in future").
 - Before filing a request for a change, find the file it lives in and who may merge it. Where the file is one only he may merge (`Scripts/Autopilot`, `.claude/`, `CLAUDE.md`), open the PR yourself and hand him the one link, in the same turn. (2026-12-05: the TixlDev worker step sat as a supervisor request for an hour when it was a prompt edit.)
 
+## The owner is not a copy-paster (owner, 2026-12-05)
+
+His words: "I don't want my day job to be a copy paster." Tonight he ran and pasted back about a dozen
+commands that a machine with access could have run and read for him.
+
+- Never ask him to run a command and paste the output when any session of ours can run it and read
+  it: the AI-DEV supervisor (it reaches AI-DEV, TixlDev over WinRM, and the Linux workers), a
+  worker, or a scheduled task. File an `ops` request for that session instead, with the question
+  to answer and the fix to make if the answer is bad.
+- If no session can reach the thing, ask once for the access (one decision card or one setup step),
+  not for a series of diagnostic pastes. Say plainly which access is missing.
+- Only things that need his hands (a sign-in, a merge of an owner-only path, a choice) go to him,
+  each as one action with the exact command or link.
+- When a diagnosis would take several pastes, write one script that gathers it all into a file the
+  supervisor reads, so he runs one line at most.
+- The cloud chat cannot reach the lab machines: say so up front, and route through the supervisor.
+
 ## Proposed, not yet approved by the owner
 
 - Chats do intake and decisions only; work goes to the project queue, not to side chats.
