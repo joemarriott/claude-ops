@@ -223,6 +223,7 @@ sat because nobody asked him for the access it needed.
 - Before telling him to wait, check whether he can start the work now or whether a quick check
   would show it is not waiting at all.
 - Do not hand him a step that Claude can do with a tool it already has.
+- Before filing a request for a change, find the file it lives in and who may merge it. Where the file is one only he may merge (`Scripts/Autopilot`, `.claude/`, `CLAUDE.md`), open the PR yourself and hand him the one link, in the same turn. (2026-12-05: the TixlDev worker step sat as a supervisor request for an hour when it was a prompt edit.)
 
 ## Proposed, not yet approved by the owner
 
