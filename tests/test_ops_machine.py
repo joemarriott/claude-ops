@@ -241,6 +241,37 @@ class ApprovedNotBuiltTests(unittest.TestCase):
         finally:
             om.prompt_states = real
         self.assertIn("| t | 2 | 1 | 1 |", text)
+    def test_snapshot_lists_waiting_decisions_and_pr_counts(self):
+        def fake(method, path, payload=None):
+            if "labels=decide" in path:
+                return [{"number": 7, "title": "A?", "html_url": "https://x/7", "labels": [{"name": "decide"}]},
+                        {"number": 8, "title": "B?", "html_url": "https://x/8",
+                         "labels": [{"name": "decide"}, {"name": "answered"}]}], None
+            if "HyptNetik/hyptnetik" in path:
+                return [{"draft": True}, {"draft": True}, {"draft": False}], None
+            if "show-catalogue" in path:
+                return None, "boom"
+            return [], None
+        os.environ["CLAUDE_OPS_REPO"] = "joemarriott/claude-ops"
+        try:
+            text = chr(10).join(om.snapshot_lines(fetch=fake))
+        finally:
+            os.environ.pop("CLAUDE_OPS_REPO")
+        self.assertIn("Decisions waiting on the owner: 1", text)
+        self.assertIn("#7 A? https://x/7", text)
+        self.assertNotIn("#8", text)
+        self.assertIn("| HyptNetik/hyptnetik | 3 | 2 |", text)
+        self.assertIn("| HyptNetik/show-catalogue | unknown | unknown |", text)
+        self.assertIn("| infinitron-com/ai-gateway | 0 | 0 |", text)
+
+    def test_snapshot_failure_says_unknown_not_zero(self):
+        os.environ["CLAUDE_OPS_REPO"] = "joemarriott/claude-ops"
+        try:
+            text = chr(10).join(om.snapshot_lines(fetch=lambda *a, **k: (None, "down")))
+        finally:
+            os.environ.pop("CLAUDE_OPS_REPO")
+        self.assertIn("unknown (the read failed)", text)
+
 
 if __name__ == "__main__":
     unittest.main()
