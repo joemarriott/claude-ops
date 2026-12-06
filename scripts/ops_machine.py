@@ -319,11 +319,25 @@ def snapshot_lines(now=None, fetch=None):
     return lines + [""]
 
 
+def protocol_lines(path=None):
+    """The decision protocol (decisions/README.md) for a reader that cannot open the repo, placed right after the
+    Snapshot. Read from this checkout; a missing file says so. The long standing rules are not copied: that
+    reader only reports, it never works the queue."""
+    path = Path(path) if path else Path(__file__).resolve().parent.parent / "decisions" / "README.md"
+    try:
+        text = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ["### Decision protocol (reference)", "unknown (decisions/README.md could not be read)", ""]
+    return ["### Decision protocol (reference, copied from decisions/README.md)", text, ""]
+
+
 def build_report(loops=None, now=None, snapshot=None):
     now = now or datetime.datetime.now().astimezone()
     lines = ["Written by `ops_machine.py heartbeat` on %s at %s. Machine-made; replaced on every run."
              % (machine(), now.strftime("%Y-%m-%d %H:%M %z")), ""]
     lines += snapshot if snapshot is not None else (snapshot_lines(now) if loops is None else [])
+    if loops is None:
+        lines += protocol_lines()
     tasks = scheduled_tasks()
     if tasks:
         lines += ["### Scheduled tasks", "| Task | State | Last run | Result | Next run |", "|---|---|---|---|---|"]

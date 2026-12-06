@@ -264,6 +264,11 @@ class ApprovedNotBuiltTests(unittest.TestCase):
         self.assertIn("| HyptNetik/show-catalogue | unknown | unknown |", text)
         self.assertIn("| infinitron-com/ai-gateway | 0 | 0 |", text)
 
+    def test_protocol_lines_copy_readme_and_missing_says_unknown(self):
+        out = "\n".join(om.protocol_lines())
+        self.assertIn("Decisions inbox", out)
+        self.assertIn("unknown", "\n".join(om.protocol_lines(Path("/nonexistent/none.md"))))
+
     def test_snapshot_failure_says_unknown_not_zero(self):
         os.environ["CLAUDE_OPS_REPO"] = "joemarriott/claude-ops"
         try:
