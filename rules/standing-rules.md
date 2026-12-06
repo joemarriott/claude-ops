@@ -311,3 +311,19 @@ His words: "dont touch SURFACE", given while discussing which computers a sessio
 - Access that a session was given for the owner's lab machines (AI-DEV, TixlDev, AI-MUSIC01 and the
   two Linux workers) does not extend to these three. If a tool offers one of them, do not use it.
 - A check that needs one of them becomes one batched request to the owner, as before.
+
+## Do the buildable next step, never repeat it (owner, 2026-12-05)
+
+His words: "why do you not just compile the dll, its absurd to sit around doing nothing waiting for that."
+The Hyptnetik worker logged "next: publish show DLL with pins from a full build" on run after run and
+skipped each one, while TixlDev sat idle and 20 draft PRs waited on GPU looks.
+
+- A loop whose state entry gives the same `next:` step twice in a row must do that step on the next run.
+  If it truly cannot (a gate, a missing path, a rule), the run files ONE inbox decision or `ops`
+  request naming the exact blocker. "Skipped, same state" is not allowed for a step the loop could take.
+- Building and publishing a DLL or other artifact the project's own scripts already produce
+  (`Publish-ShowDll.ps1`, the compile workers) is routine work, not an owner step. Only a step that
+  touches the owner's two personal workstations, or something the project rules say the owner runs,
+  is his.
+- Where the owner says where something is (a path, a share), the same turn writes it into the queue
+  item or an `ops` request so the next run uses it.
