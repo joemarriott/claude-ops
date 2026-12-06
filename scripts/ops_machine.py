@@ -282,10 +282,48 @@ def workers_state(workers=WORKERS):
     return lines + [""]
 
 
-def build_report(loops=None, now=None):
+SNAPSHOT_REPOS = ("joemarriott/claude-ops", "HyptNetik/hyptnetik", "HyptNetik/show-catalogue",
+                  "infinitron-com/ai-gateway", "infinitron-com/offload-mcp")
+
+
+def snapshot_lines(now=None, fetch=None):
+    """One plain section at the TOP of the heartbeat for a reader that cannot call the GitHub API (Microsoft Copilot
+    reads this page through a Power Automate copy). Read-only REST: decisions waiting (open, label `decide`, no
+    `answered`) with links, and open and draft pull requests per repository. A read that fails says so, so a gap
+    is never mistaken for zero."""
+    fetch = fetch or claude_ops.api
+    now = now or datetime.datetime.now().astimezone()
+    lines = ["### Snapshot (read this first)", "Taken %s. Every number below was read live from GitHub at that time."
+             % now.strftime("%Y-%m-%d %H:%M %z"), ""]
+    slug = claude_ops.repo_slug()
+    waiting = None
+    if slug:
+        data, err = fetch("GET", "repos/%s/issues?state=open&labels=decide&per_page=100" % slug)
+        if err is None:
+            waiting = [i for i in data or [] if "pull_request" not in i
+                       and "answered" not in [l.get("name") for l in i.get("labels", [])]]
+    if waiting is None:
+        lines += ["**Decisions waiting on the owner:** unknown (the read failed)", ""]
+    else:
+        lines.append("**Decisions waiting on the owner: %d**" % len(waiting))
+        lines += ["- #%s %s %s" % (i.get("number"), claude_ops.one_line(i.get("title"))[:140], i.get("html_url", ""))
+                  for i in sorted(waiting, key=lambda i: i.get("number", 0))]
+        lines.append("")
+    lines += ["**Open pull requests**", "| Repository | Open | Drafts |", "|---|---|---|"]
+    for repo in SNAPSHOT_REPOS:
+        prs, err = fetch("GET", "repos/%s/pulls?state=open&per_page=100" % repo)
+        if err is not None:
+            lines.append("| %s | unknown | unknown |" % repo)
+        else:
+            lines.append("| %s | %d | %d |" % (repo, len(prs or []), len([p for p in prs or [] if p.get("draft")])))
+    return lines + [""]
+
+
+def build_report(loops=None, now=None, snapshot=None):
     now = now or datetime.datetime.now().astimezone()
     lines = ["Written by `ops_machine.py heartbeat` on %s at %s. Machine-made; replaced on every run."
              % (machine(), now.strftime("%Y-%m-%d %H:%M %z")), ""]
+    lines += snapshot if snapshot is not None else (snapshot_lines(now) if loops is None else [])
     tasks = scheduled_tasks()
     if tasks:
         lines += ["### Scheduled tasks", "| Task | State | Last run | Result | Next run |", "|---|---|---|---|---|"]
